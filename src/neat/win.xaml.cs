@@ -30,7 +30,6 @@ public sealed partial class Win : Window
         Backdrop.Apply(this);
 
         BarInit();
-        CapsInit();
 
         list.ItemsSource = _tabs;
         SideInit();

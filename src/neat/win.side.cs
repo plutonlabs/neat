@@ -15,6 +15,8 @@ namespace neat;
 ///   peeking - hidden, but floating over the page while the pointer rests on
 ///             the left edge (or on the sidebar itself).
 /// Ctrl+S flips docked/hidden and the choice is remembered in settings.json.
+/// The sidebar is a layer of the window itself and reaches its top edge: its first row is the
+/// navigation row (logo, toggle, back, forward, reload), then the address pill (win.pill.cs).
 /// </summary>
 public sealed partial class Win
 {
@@ -73,9 +75,9 @@ public sealed partial class Win
         {
             t.Stop();
 
-            // Stay open while the pointer is on the sidebar or the left edge,
-            // or while the colour menu (which belongs to it) is open.
-            if (_peek && !_inSide && !_inHot && !_fly)
+            // Stay open while the pointer is on the sidebar or the left edge, or while the colour
+            // menu or the Blocker panel (which is opened from the sidebar) is open.
+            if (_peek && !_inSide && !_inHot && !_fly && !_blkOpen)
                 Peek(false);
         };
 
@@ -85,7 +87,12 @@ public sealed partial class Win
         // they also fire with focus inside a web page is what W5 will find out.
         Accel(VirtualKey.S, VirtualKeyModifiers.Control, Area.Window, "Toggle sidebar", () => SetDock(!_dock));
         Accel(VirtualKey.S, VirtualKeyModifiers.Control | VirtualKeyModifiers.Menu, Area.Window, "Show sidebar over the page", () => Peek(!_peek));
+
+        PillInit();
     }
+
+    /// <summary>Whether the sidebar is on screen: docked or peeking, and not stepping aside for the Library.</summary>
+    private bool SideShown() => (_dock || _peek) && !_lib;
 
     /// <summary>
     /// Registers a shortcut for the window and adds it to the shared table (see win.keys.cs).
@@ -109,7 +116,7 @@ public sealed partial class Win
     {
         // While the Library is open the sidebar steps aside, whatever its state: it slides out
         // like a hidden one does, and comes back when the Library closes (see win.lib.cs).
-        var shown = (_dock || _peek) && !_lib;
+        var shown = SideShown();
 
         // Column 0 only reserves room for a docked sidebar; a peeking one
         // floats over the page and takes none. The Library does not touch it: it moves the
@@ -126,34 +133,40 @@ public sealed partial class Win
         side.Opacity = shown ? 1 : 0;
         side.IsHitTestVisible = shown;
 
+        // Out of sight, the pointer is not on it, whatever the last pointer event said.
+        if (!shown)
+            PillIcons(false);
+
         if (_dock)
         {
-            // No panel: the window gradient shows straight through.
+            // No panel: the window gradient shows straight through. The sidebar starts at the very
+            // top of the window and has no padding there, so the navigation row (30px) lies exactly
+            // in the title bar strip (32px): the empty part of it drags the window, and its buttons
+            // are carved out of the drag area in Holes (win.bar.cs).
             side.Width = PanelW;
-            side.Margin = new Thickness(6);
-            side.Padding = new Thickness(10);
+            side.Margin = new Thickness(6, 0, 6, 6);
+            side.Padding = new Thickness(10, 0, 10, 10);
             side.CornerRadius = new CornerRadius(_rs);
             side.Background = _clear;
             side.BorderBrush = _clear;
         }
         else
         {
-            // A drawer hanging from the title bar, like Arc's. It floats over the
-            // page and bites Bite pixels into the 6px border on its top, left
-            // and bottom edges, so it does not sit a full border away from the
-            // window the way the docked layout does, and does not touch the
-            // edge either: 6 - Bite pixels are left on the left and at the
-            // bottom. All four corners are rounded. On top the bite goes into
-            // the title bar row, so the top corners sit on the window gradient
-            // instead of on the page and no notch of page shows through them.
+            // A drawer at the left edge, like Arc's. It floats over the page and bites
+            // Bite pixels into the 6px border on its top, left and bottom edges, so it does
+            // not sit a full border away from the window the way the docked layout does, and
+            // does not touch the edge either: 6 - Bite pixels are left on those three sides.
+            // All four corners are rounded. The page starts below the title bar strip, so
+            // the top corners sit on the window gradient and no notch of page shows through.
             //
-            // The panel grows by exactly what it bites (to the left and
-            // downwards, and up), and the padding grows with it, so the right
-            // edge and all the content stay where they are when docked:
-            // 6 + 10 from the left, 6 + 10 from the top and from the bottom.
+            // The panel grows by exactly what it bites (to the left, up and down), and the
+            // padding grows with it, so the right edge and the content stay where they are
+            // when docked: 6 + 10 from the left and from the bottom. From the top the
+            // navigation row is 6 + 10 down as well: it has a panel edge above it now, so
+            // it is not flush with the window the way the docked one is.
             side.Width = PanelW + Bite;
-            side.Margin = new Thickness(6 - Bite, -Bite, 0, 6 - Bite);
-            side.Padding = new Thickness(10 + Bite, 16 + Bite, 10, 10 + Bite);
+            side.Margin = new Thickness(6 - Bite, 6 - Bite, 0, 6 - Bite);
+            side.Padding = new Thickness(10 + Bite, 10 + Bite, 10, 10 + Bite);
             side.CornerRadius = new CornerRadius(_rs);
             SidePaint();
             side.BorderBrush = _edge;
@@ -173,6 +186,10 @@ public sealed partial class Win
 
         // The Blocker panel stays at the page's corner, wherever the page starts now (win.blk.cs).
         BlkPlace();
+
+        // Which parts of the sidebar are click-through depends on its state (win.bar.cs). A change
+        // of state does not always cause a layout, so it is not left to the layout event alone.
+        Holes();
     }
 
     /// <summary>
@@ -194,9 +211,10 @@ public sealed partial class Win
         for (var i = 0; i < g.GradientStops.Count && i < solid.Length; i++)
             _pan.GradientStops.Add(new GradientStop { Color = solid[i], Offset = g.GradientStops[i].Offset });
 
-        // Where the panel's top-left corner sits in the window.
+        // Where the panel's top-left corner sits in the window: the sidebar is a layer of the
+        // window and starts at its top-left corner, so this is just its margin.
         var x = side.Margin.Left;
-        var y = bar.ActualHeight + side.Margin.Top;
+        var y = side.Margin.Top;
 
         var w = root.ActualWidth;
         var h = root.ActualHeight;
@@ -257,11 +275,13 @@ public sealed partial class Win
     {
         _inSide = true;
         _timer?.Stop();
+        PillIcons(true);
     }
 
     private void side_Out(object sender, PointerRoutedEventArgs e)
     {
         _inSide = false;
+        PillIcons(false);
         Leave();
     }
 

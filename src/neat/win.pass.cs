@@ -556,8 +556,20 @@ public sealed partial class Win
 
     private void PlaceBubble()
     {
-        bubble.HorizontalAlignment = HorizontalAlignment.Center;
-        bubble.Margin = new Thickness(0, 40, 0, 0);
+        // Under the address pill, where it is, when the sidebar shows it; otherwise at the top centre.
+        if (SideShown() && pill.ActualWidth > 0)
+        {
+            var r = pill.TransformToVisual(root).TransformBounds(
+                new Windows.Foundation.Rect(0, 0, pill.ActualWidth, pill.ActualHeight));
+            bubble.HorizontalAlignment = HorizontalAlignment.Left;
+            bubble.Margin = new Thickness(r.X, r.Bottom + 6, 0, 0);
+        }
+        else
+        {
+            bubble.HorizontalAlignment = HorizontalAlignment.Center;
+            bubble.Margin = new Thickness(0, 40, 0, 0);
+        }
+
         _bubbleAnchored = false;
     }
 

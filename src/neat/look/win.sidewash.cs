@@ -95,7 +95,7 @@ public sealed partial class Win
             // uses, plus the one-pixel border). The layers are drawn in window coordinates, so they
             // are moved up and left by that much.
             var ox = side.Margin.Left + side.BorderThickness.Left;
-            var oy = bar.ActualHeight + side.Margin.Top + side.BorderThickness.Top;
+            var oy = side.Margin.Top + side.BorderThickness.Top;
             _swWin!.Offset = new Vector3((float)-ox, (float)-oy, 0);
 
             SideWashCopy();

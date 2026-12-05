@@ -41,8 +41,8 @@ src/neat/
   app.xaml(.cs)     application entry, look constants, shared services
   win.xaml(.cs)     main window: tabs, navigation, bookmarks
   win.side.cs       sidebar states (docked, hidden, peeking) and tab row look
-  win.bar.cs        title bar: click-through regions, address chip, copy link
-  win.caps.cs       caption buttons: a test (F9) that hides them and shows them when the pointer rests on the top edge
+  win.bar.cs        title bar strip: click-through regions for the sidebar's buttons, the domain in the address pill, copy link
+  win.pill.cs       the address pill at the top of the sidebar: its small buttons show while the pointer is on the sidebar
   win.keys.cs       shortcut table and the script that reports keys pressed inside pages
   win.cmd.cs        command bar: the box and its list of suggestions, arrow keys
   win.sess.cs       session: open tabs kept for the next start, closed tabs (Ctrl+Shift+T)
@@ -89,7 +89,7 @@ src/neat/
   pass/rules.cs     reads pass/rules.json and gives it to that script (format described at the top of the file)
   pass/rules.json   rules for single sites where the script's guess about a login form is wrong (none yet)
   win.pass.cs       the save-password bubble: takes the page's report, decides what to offer, shows the bubble
-  win.fill.cs       the key button in the address chip and the list of logins to fill; runs the fill script
+  win.fill.cs       the key button in the address pill and the list of logins to fill; runs the fill script
   win.field.cs      the key drawn over a login field of the page, from where the page script says the field is
   win.frames.cs     forms inside frames: reads what a frame reports through its own channel, puts the key at its field, and fills into that frame
   win.suggest.cs    the strong-password suggestion at a field where a new password is chosen
@@ -116,7 +116,7 @@ src/neat/
   ads/pagejs.cs     fills in ads/page.js for one host
   ads/page.js       the script every page gets: scriptlets, hiding by style sheet, generic rules by class and id
   ads/blockpage.cs  the warning shown instead of a page that a page rule ($document / $all) stops; "Continue anyway" opens it
-  win.blk.cs        NEAT Blocker's chip in the title bar ("Blocked: N", beside Reload) and its panel (this page, in total, a switch for this site, the lists in use)
+  win.blk.cs        NEAT Blocker's badge in the address pill (a shield and the number) and its panel (this page, in total, a switch for this site, the lists in use)
   ads/filterupdate.cs  where releases live (FilterStore) and the list updater (FilterUpdater): download, check, switch
   ads/requestlog.cs  optional one-line-per-request log (ads-requests.tsv), for finding out why a host got through
   ads/adurl.cs, dataurl.cs, reqtype.cs, tabads.cs   small helpers: addresses, data: URLs, request types, per-tab state
@@ -156,9 +156,10 @@ release next to neat.exe is the fallback. The engine built from the release in u
 `%LOCALAPPDATA%\NEAT\ads-cache\engine.bin` (about 40 MB), so the next start does not read the
 lists again. For this the `neat-filters` releases must be public.
 
-NEAT Blocker panel: the chip "Blocked: N" in the title bar, beside Reload, shows the total stopped
-since NEAT started. Clicking it opens a panel at the page's top-left corner (it moves with the page
-when the sidebar is docked or put away) with the count for this page and in total, a switch for the
+NEAT Blocker panel: the badge in the address pill at the top of the sidebar (a shield and a short
+number) shows the total stopped since NEAT started. Clicking it opens a panel at the page's top-left
+corner (it moves with the page when the sidebar is docked or put away, and sits to the right of the
+sidebar while that floats over the page) with the count for this page and in total, a switch for the
 blocker on this site (it adds the site to `Off` and reloads the page) and the filter version.
 A site in `Off` also covers its subdomains: `example.com` switches the blocker off on `www.example.com`.
 

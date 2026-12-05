@@ -26,159 +26,13 @@
              page). Texture 0 hides it. The tiles are added in look/win.grain.cs. -->
         <Canvas x:Name="grain" Grid.RowSpan="2" IsHitTestVisible="False" Visibility="Collapsed"/>
 
-        <!-- ================= Title bar (always visible) =================
-             Logo, sidebar toggle and navigation on the left, the address chip
-             in the middle. The system draws minimize / maximize / close over
-             the right end; the last column only keeps our content clear of
-             them. The empty parts of this bar drag the window; the buttons
-             are carved out as click-through regions in win.bar.cs. -->
-        <Grid x:Name="bar" Grid.Row="0" Background="Transparent" Padding="8,0,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="146"/>
-            </Grid.ColumnDefinitions>
-
-            <StackPanel
-                Grid.Column="0"
-                Orientation="Horizontal"
-                Spacing="2"
-                VerticalAlignment="Center">
-
-                <!-- Stand-in logo until NEAT has one. Its menu comes later. -->
-                <Border
-                    Width="22"
-                    Height="22"
-                    Margin="0,0,6,0"
-                    CornerRadius="6"
-                    Background="#33FFFFFF">
-                    <TextBlock
-                        Text="N"
-                        FontSize="12"
-                        FontWeight="Bold"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"/>
-                </Border>
-
-                <!-- Sidebar toggle: DockLeft (E90C) from Segoe Fluent Icons, a rounded panel with a bar down its left side. -->
-                <Button
-                    x:Name="tog"
-                    Click="tog_Click"
-                    Height="28"
-                    Padding="8,0"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    ToolTipService.ToolTip="Toggle sidebar (Ctrl+S)">
-                    <FontIcon Glyph="&#xE90C;" FontSize="14"/>
-                </Button>
-
-                <Button x:Name="back" Click="back_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
-                    <FontIcon Glyph="&#xE72B;" FontSize="14"/>
-                </Button>
-                <Button x:Name="fwd" Click="fwd_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
-                    <FontIcon Glyph="&#xE72A;" FontSize="14"/>
-                </Button>
-                <Button x:Name="reload" Click="reload_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
-                    <FontIcon Glyph="&#xE72C;" FontSize="14"/>
-                </Button>
-
-                <!-- NEAT Blocker: the total of requests stopped since NEAT started. Opens the Blocker
-                     panel (blkpanel below, win.blk.cs). Dimmed while the blocker is off for the page. -->
-                <Button
-                    x:Name="blk"
-                    Click="blk_Click"
-                    Height="26"
-                    Margin="4,0,0,0"
-                    Padding="10,0"
-                    CornerRadius="8"
-                    Background="#1AFFFFFF"
-                    BorderThickness="0"
-                    ToolTipService.ToolTip="NEAT Blocker">
-                    <TextBlock x:Name="blktxt" Text="Blocked: 0" FontSize="12"/>
-                </Button>
-            </StackPanel>
-
-            <!-- Address chip: copy link, the site's domain, bookmark star. -->
-            <Border
-                x:Name="pill"
-                Grid.Column="1"
-                MaxWidth="360"
-                Height="26"
-                Margin="12,0"
-                Padding="2,0"
-                CornerRadius="8"
-                Background="#1AFFFFFF">
-                <Grid ColumnSpacing="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Button
-                        x:Name="copy"
-                        Grid.Column="0"
-                        Click="copy_Click"
-                        Width="30"
-                        Height="22"
-                        Padding="0"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        ToolTipService.ToolTip="Copy Link (Ctrl+Shift+C)">
-                        <FontIcon x:Name="copyic" Glyph="&#xE71B;" FontSize="12"/>
-                    </Button>
-
-                    <!-- The domain is a button: it opens the command bar to edit this tab's address. -->
-                    <Button
-                        x:Name="domb"
-                        Grid.Column="1"
-                        Click="domb_Click"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
-                        Height="22"
-                        Padding="4,0"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        ToolTipService.ToolTip="Search or enter address (Ctrl+L)">
-                        <TextBlock
-                            x:Name="dom"
-                            Text="New Tab"
-                            FontSize="12"
-                            TextTrimming="CharacterEllipsis"/>
-                    </Button>
-
-                    <!-- Shows only on a page that has a saved login (win.fill.cs). Nothing is ever filled
-                         until this is pressed and a login picked. -->
-                    <Button
-                        x:Name="keybtn"
-                        Grid.Column="2"
-                        Click="keybtn_Click"
-                        Visibility="Collapsed"
-                        Width="30"
-                        Height="22"
-                        Padding="0"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        ToolTipService.ToolTip="Fill a saved login">
-                        <FontIcon Glyph="&#xE8D7;" FontSize="12"/>
-                    </Button>
-
-                    <Button
-                        x:Name="star"
-                        Grid.Column="3"
-                        Click="star_Click"
-                        Width="30"
-                        Height="22"
-                        Padding="0"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        ToolTipService.ToolTip="Bookmark this page">
-                        <FontIcon x:Name="staric" Glyph="&#xE734;" FontSize="12"/>
-                    </Button>
-                </Grid>
-            </Border>
-        </Grid>
+        <!-- ================= Title bar strip (always visible) =================
+             Only the drag area is left of it: the logo, the navigation and the address pill now
+             live at the top of the sidebar (below), in the same 30px band. The system draws
+             minimize / maximize / close over the right end. The empty parts of this strip drag the
+             window; the sidebar's buttons that lie over it are carved out as click-through regions
+             in win.bar.cs. -->
+        <Grid x:Name="bar" Grid.Row="0" Background="Transparent"/>
 
         <!-- ================= Body (below the title bar) ================= -->
         <Grid x:Name="body" Grid.Row="1">
@@ -200,8 +54,9 @@
 
             <!-- NEAT Blocker panel (win.blk.cs). It sits in the page's column, a few pixels inside the page's
                  top-left corner, so it moves with the page when the sidebar is docked or put away, and
-                 with the page when the Library pushes it aside. The sidebar, drawn later, floats over it.
-                 Collapsed until the chip in the title bar opens it. -->
+                 with the page when the Library pushes it aside.
+                 Collapsed until the badge in the address pill opens it. While the sidebar floats over the page
+                 the panel moves to its right (BlkPlace). -->
             <Border
                 x:Name="blkpanel"
                 Grid.Column="1"
@@ -323,204 +178,371 @@
                 Visibility="Collapsed"
                 PointerEntered="hot_In"
                 PointerExited="hot_Out"/>
+        </Grid>
 
-            <!-- Sidebar: one element, three states (see win.side.cs): docked
-                 beside the page, hidden, or floating over the page while the
-                 pointer is at the left edge. It lives in a layer spanning both
-                 columns so it can overlap the page; column 0 only reserves its
-                 space while docked. Docked, it has no panel of its own: the
-                 window gradient runs straight from the title bar through it.
-                 Only the floating sidebar gets a solid, bordered panel. -->
-            <Border
-                x:Name="side"
-                Grid.ColumnSpan="2"
-                Width="248"
-                HorizontalAlignment="Left"
-                Margin="{StaticResource pad}"
-                Padding="10"
-                CornerRadius="{StaticResource r_side}"
-                BorderBrush="Transparent"
-                BorderThickness="1"
-                Background="Transparent"
-                PointerEntered="side_In"
-                PointerExited="side_Out">
-                <Grid RowSpacing="8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+        <!-- Sidebar: one element, three states (see win.side.cs): docked beside the page, hidden, or
+             floating over the page while the pointer is at the left edge. It is a layer of the
+             window itself, over both rows, so it reaches the top edge; column 0 of the body only
+             reserves its space while docked. Its first row is the navigation row, in the same 30px
+             band as the title bar strip: the empty part of it drags the window and its buttons are
+             carved out as click-through regions in win.bar.cs. Then come the address pill and the
+             tabs. Docked, it has no panel of its own: the window gradient runs straight through it.
+             Only the floating sidebar gets a solid, bordered panel. -->
+        <Border
+            x:Name="side"
+            Grid.RowSpan="2"
+            Width="248"
+            HorizontalAlignment="Left"
+            Margin="{StaticResource pad}"
+            Padding="10"
+            CornerRadius="{StaticResource r_side}"
+            BorderBrush="Transparent"
+            BorderThickness="1"
+            Background="Transparent"
+            PointerEntered="side_In"
+            PointerExited="side_Out">
+            <Grid RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                    <!-- The window's layers on the floating panel, under everything else in it (the grain
-                         below goes over them). Over the blur the window is drawn as layers, and an opaque
-                         panel has to carry the same ones; look/win.sidewash.cs fills this in, pulls it out
-                         over the panel's padding and hides it while the sidebar is docked. -->
+                <!-- The window's layers on the floating panel, under everything else in it (the grain
+                     below goes over them). Over the blur the window is drawn as layers, and an opaque
+                     panel has to carry the same ones; look/win.sidewash.cs fills this in, pulls it out
+                     over the panel's padding and hides it while the sidebar is docked. -->
+                <Border
+                    x:Name="sidewash"
+                    Grid.RowSpan="5"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed"/>
+
+                <!-- Grain for the floating panel, under everything else in it. A solid panel hides the
+                     window's grain, so it carries its own; win.grain.cs (SideGrain) fills it in, pulls
+                     it out over the panel's padding and hides it while the sidebar is docked. -->
+                <Border
+                    x:Name="sidegrain"
+                    Grid.RowSpan="5"
+                    CornerRadius="{StaticResource r_side}"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed"/>
+
+                <!-- Navigation row: logo, sidebar toggle, back, forward, reload. 30px high, so it fits the
+                     title bar strip exactly; the buttons are 28px, centred, as they were in the title bar. -->
+                <StackPanel
+                    x:Name="nav"
+                    Grid.Row="0"
+                    Height="30"
+                    Orientation="Horizontal"
+                    Spacing="2">
+
+                    <!-- Stand-in logo until NEAT has one. Its menu comes later. -->
                     <Border
-                        x:Name="sidewash"
-                        Grid.RowSpan="3"
-                        IsHitTestVisible="False"
-                        Visibility="Collapsed"/>
+                        Width="22"
+                        Height="22"
+                        Margin="0,0,6,0"
+                        CornerRadius="6"
+                        Background="#33FFFFFF">
+                        <TextBlock
+                            Text="N"
+                            FontSize="12"
+                            FontWeight="Bold"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"/>
+                    </Border>
 
-                    <!-- Grain for the floating panel, under everything else in it. A solid panel hides the
-                         window's grain, so it carries its own; win.grain.cs (SideGrain) fills it in, pulls
-                         it out over the panel's padding and hides it while the sidebar is docked. -->
-                    <Border
-                        x:Name="sidegrain"
-                        Grid.RowSpan="3"
-                        CornerRadius="{StaticResource r_side}"
-                        IsHitTestVisible="False"
-                        Visibility="Collapsed"/>
-
-                    <!-- Opens the command bar overlay; its result opens in a new tab. -->
+                    <!-- Sidebar toggle: DockLeft (E90C) from Segoe Fluent Icons, a rounded panel with a bar down its left side. -->
                     <Button
-                        x:Name="newtab"
-                        Grid.Row="0"
-                        Click="newtab_Click"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Left"
+                        x:Name="tog"
+                        Click="tog_Click"
+                        Height="28"
+                        Padding="8,0"
                         Background="Transparent"
-                        BorderThickness="0">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE710;" FontSize="14"/>
-                            <TextBlock Text="New Tab"/>
-                        </StackPanel>
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Toggle sidebar (Ctrl+S)">
+                        <FontIcon Glyph="&#xE90C;" FontSize="14"/>
                     </Button>
 
-                <!-- One row per open tab. Selecting a row shows that tab. -->
-                <ListView
-                    x:Name="list"
+                    <Button x:Name="back" Click="back_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
+                        <FontIcon Glyph="&#xE72B;" FontSize="14"/>
+                    </Button>
+                    <Button x:Name="fwd" Click="fwd_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
+                        <FontIcon Glyph="&#xE72A;" FontSize="14"/>
+                    </Button>
+                    <Button x:Name="reload" Click="reload_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
+                        <FontIcon Glyph="&#xE72C;" FontSize="14"/>
+                    </Button>
+                </StackPanel>
+
+                <!-- Address pill: the site's domain, and on the right the Blocker badge. Copy link, the saved
+                     login key and the bookmark star only show while the pointer is on the sidebar and fade in
+                     (win.pill.cs, PillIcons); until then they do not take clicks or the keyboard focus. Their
+                     columns stay reserved so nothing moves when they appear. -->
+                <Border
+                    x:Name="pill"
                     Grid.Row="1"
-                    SelectionMode="Single"
-                    SelectionChanged="list_SelectionChanged">
-                    <!-- Soft pill for the selected tab and a light wash on hover,
-                         no accent bar. The accent bar is switched off for real
-                         (not just painted transparent): with it on, hovering a
-                         selected row can reach XAML code that sets the bar's
-                         background without checking that the bar exists, and
-                         Microsoft.UI.Xaml.dll crashes with an access violation
-                         (CListViewBaseItemChrome::SetSelectionIndicatorBackground). -->
-                    <ListView.Resources>
-                        <x:Boolean x:Key="ListViewItemSelectionIndicatorVisualEnabled">False</x:Boolean>
-                        <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#1AFFFFFF"/>
-                        <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#26FFFFFF"/>
-                        <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#33FFFFFF"/>
-                        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#40FFFFFF"/>
-                        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#33FFFFFF"/>
-                        <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="Transparent"/>
-                        <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush" Color="Transparent"/>
-                        <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPressedBrush" Color="Transparent"/>
-                    </ListView.Resources>
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="n:Tab">
-                            <Grid
-                                Height="36"
-                                ColumnSpacing="10"
-                                Background="Transparent"
-                                PointerEntered="row_In"
-                                PointerExited="row_Out">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="18"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="28"/>
-                                </Grid.ColumnDefinitions>
-
-                                <Image
-                                    Width="16"
-                                    Height="16"
-                                    Source="{x:Bind Icon, Mode=OneWay}"
-                                    Visibility="{x:Bind IconVis, Mode=OneWay}"/>
-                                <FontIcon
-                                    Glyph="&#xE774;"
-                                    FontSize="14"
-                                    Visibility="{x:Bind GlyphVis, Mode=OneWay}"/>
-
-                                <TextBlock
-                                    Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    TextTrimming="CharacterEllipsis"
-                                    Text="{x:Bind Title, Mode=OneWay}"/>
-
-                                <!-- Shown only while the pointer is over the row. -->
-                                <Button
-                                    Grid.Column="2"
-                                    Width="28"
-                                    Height="28"
-                                    Padding="0"
-                                    Visibility="Collapsed"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Click="shut_Click">
-                                    <FontIcon Glyph="&#xE711;" FontSize="10"/>
-                                </Button>
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-
-                    <Grid x:Name="foot" Grid.Row="2" ColumnSpacing="6">
+                    Height="38"
+                    Padding="4,0"
+                    CornerRadius="14"
+                    Background="#1AFFFFFF">
+                    <Grid ColumnSpacing="2">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- Library (win.lib.cs). Library (E8F1) is in both Segoe Fluent Icons and Segoe MDL2 Assets. -->
+                        <!-- The domain is a button: it opens the command bar to edit this tab's address. -->
                         <Button
-                            x:Name="libbtn"
-                            Click="libbtn_Click"
-                            VerticalAlignment="Bottom"
-                            Padding="8,6"
+                            x:Name="domb"
+                            Grid.Column="0"
+                            Click="domb_Click"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Height="30"
+                            Padding="6,0"
+                            CornerRadius="10"
                             Background="Transparent"
                             BorderThickness="0"
-                            ToolTipService.ToolTip="Library (Ctrl+H)">
-                            <!-- The dot shows while a download is going (win.dl.cs); its colour is set in code. -->
-                            <Grid>
-                                <FontIcon Glyph="&#xE8F1;" FontSize="14"/>
-                                <Ellipse
-                                    x:Name="libdot"
-                                    Width="7"
-                                    Height="7"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Top"
-                                    Margin="0,-3,-4,0"
-                                    Visibility="Collapsed"/>
-                            </Grid>
+                            ToolTipService.ToolTip="Search or enter address (Ctrl+L)">
+                            <TextBlock
+                                x:Name="dom"
+                                Text="Search..."
+                                Opacity="0.6"
+                                FontSize="12"
+                                FontWeight="Medium"
+                                TextTrimming="CharacterEllipsis"/>
                         </Button>
 
-                        <!-- Window colour: light or dark, brightness, gradient, and ready-made hues. -->
                         <Button
-                            x:Name="paint"
+                            x:Name="copy"
+                            Grid.Column="1"
+                            Click="copy_Click"
+                            Opacity="0"
+                            IsHitTestVisible="False"
+                            IsTabStop="False"
+                            Width="28"
+                            Height="30"
+                            Padding="0"
+                            CornerRadius="10"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ToolTipService.ToolTip="Copy Link (Ctrl+Shift+C)">
+                            <FontIcon x:Name="copyic" Glyph="&#xE71B;" FontSize="12"/>
+                        </Button>
+
+                        <!-- Shows only on a page that has a saved login (win.fill.cs). Nothing is ever filled
+                             until this is pressed and a login picked. -->
+                        <Button
+                            x:Name="keybtn"
                             Grid.Column="2"
-                            VerticalAlignment="Bottom"
-                            Padding="8,6"
+                            Click="keybtn_Click"
+                            Visibility="Collapsed"
+                            Opacity="0"
+                            IsHitTestVisible="False"
+                            IsTabStop="False"
+                            Width="28"
+                            Height="30"
+                            Padding="0"
+                            CornerRadius="10"
                             Background="Transparent"
                             BorderThickness="0"
-                            ToolTipService.ToolTip="Window colour">
-                            <FontIcon Glyph="&#xE790;" FontSize="14"/>
-                            <Button.Flyout>
-                                <Flyout x:Name="fly" Placement="TopEdgeAlignedLeft">
-                                    <n:Picker x:Name="picker"/>
-                                </Flyout>
-                            </Button.Flyout>
+                            ToolTipService.ToolTip="Fill a saved login">
+                            <FontIcon Glyph="&#xE8D7;" FontSize="12"/>
                         </Button>
 
-                        <!-- Settings window (win.opts.cs). Setting (E713) is in both Segoe Fluent Icons and Segoe MDL2 Assets. -->
                         <Button
-                            x:Name="gear"
+                            x:Name="star"
                             Grid.Column="3"
-                            Click="gear_Click"
-                            VerticalAlignment="Bottom"
-                            Padding="8,6"
+                            Click="star_Click"
+                            Opacity="0"
+                            IsHitTestVisible="False"
+                            IsTabStop="False"
+                            Width="28"
+                            Height="30"
+                            Padding="0"
+                            CornerRadius="10"
                             Background="Transparent"
                             BorderThickness="0"
-                            ToolTipService.ToolTip="Settings (Ctrl+,)">
-                            <FontIcon Glyph="&#xE713;" FontSize="14"/>
+                            ToolTipService.ToolTip="Bookmark this page">
+                            <FontIcon x:Name="staric" Glyph="&#xE734;" FontSize="12"/>
+                        </Button>
+
+                        <!-- NEAT Blocker: the total of requests stopped since NEAT started, short (a shield and
+                             the number). Always shown. Opens the Blocker panel (blkpanel above, win.blk.cs).
+                             Dimmed while the blocker is off for the page. -->
+                        <Button
+                            x:Name="blk"
+                            Grid.Column="4"
+                            Click="blk_Click"
+                            Height="30"
+                            Padding="8,0"
+                            CornerRadius="10"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ToolTipService.ToolTip="NEAT Blocker">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <FontIcon Glyph="&#xEA18;" FontSize="12"/>
+                                <TextBlock x:Name="blktxt" Text="0" FontSize="12"/>
+                            </StackPanel>
                         </Button>
                     </Grid>
+                </Border>
+
+                <!-- Opens the command bar overlay; its result opens in a new tab. -->
+                <Button
+                    x:Name="newtab"
+                    Grid.Row="2"
+                    Click="newtab_Click"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderThickness="0">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE710;" FontSize="14"/>
+                        <TextBlock Text="New Tab"/>
+                    </StackPanel>
+                </Button>
+
+            <!-- One row per open tab. Selecting a row shows that tab. -->
+            <ListView
+                x:Name="list"
+                Grid.Row="3"
+                SelectionMode="Single"
+                SelectionChanged="list_SelectionChanged">
+                <!-- Soft pill for the selected tab and a light wash on hover,
+                     no accent bar. The accent bar is switched off for real
+                     (not just painted transparent): with it on, hovering a
+                     selected row can reach XAML code that sets the bar's
+                     background without checking that the bar exists, and
+                     Microsoft.UI.Xaml.dll crashes with an access violation
+                     (CListViewBaseItemChrome::SetSelectionIndicatorBackground). -->
+                <ListView.Resources>
+                    <x:Boolean x:Key="ListViewItemSelectionIndicatorVisualEnabled">False</x:Boolean>
+                    <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#1AFFFFFF"/>
+                    <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#26FFFFFF"/>
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#33FFFFFF"/>
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#40FFFFFF"/>
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#33FFFFFF"/>
+                    <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="Transparent"/>
+                    <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush" Color="Transparent"/>
+                    <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPressedBrush" Color="Transparent"/>
+                </ListView.Resources>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="n:Tab">
+                        <Grid
+                            Height="36"
+                            ColumnSpacing="10"
+                            Background="Transparent"
+                            PointerEntered="row_In"
+                            PointerExited="row_Out">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="18"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="28"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Image
+                                Width="16"
+                                Height="16"
+                                Source="{x:Bind Icon, Mode=OneWay}"
+                                Visibility="{x:Bind IconVis, Mode=OneWay}"/>
+                            <FontIcon
+                                Glyph="&#xE774;"
+                                FontSize="14"
+                                Visibility="{x:Bind GlyphVis, Mode=OneWay}"/>
+
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                TextTrimming="CharacterEllipsis"
+                                Text="{x:Bind Title, Mode=OneWay}"/>
+
+                            <!-- Shown only while the pointer is over the row. -->
+                            <Button
+                                Grid.Column="2"
+                                Width="28"
+                                Height="28"
+                                Padding="0"
+                                Visibility="Collapsed"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Click="shut_Click">
+                                <FontIcon Glyph="&#xE711;" FontSize="10"/>
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+                <Grid x:Name="foot" Grid.Row="4" ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Library (win.lib.cs). Library (E8F1) is in both Segoe Fluent Icons and Segoe MDL2 Assets. -->
+                    <Button
+                        x:Name="libbtn"
+                        Click="libbtn_Click"
+                        VerticalAlignment="Bottom"
+                        Padding="8,6"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Library (Ctrl+H)">
+                        <!-- The dot shows while a download is going (win.dl.cs); its colour is set in code. -->
+                        <Grid>
+                            <FontIcon Glyph="&#xE8F1;" FontSize="14"/>
+                            <Ellipse
+                                x:Name="libdot"
+                                Width="7"
+                                Height="7"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Margin="0,-3,-4,0"
+                                Visibility="Collapsed"/>
+                        </Grid>
+                    </Button>
+
+                    <!-- Window colour: light or dark, brightness, gradient, and ready-made hues. -->
+                    <Button
+                        x:Name="paint"
+                        Grid.Column="2"
+                        VerticalAlignment="Bottom"
+                        Padding="8,6"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Window colour">
+                        <FontIcon Glyph="&#xE790;" FontSize="14"/>
+                        <Button.Flyout>
+                            <Flyout x:Name="fly" Placement="TopEdgeAlignedLeft">
+                                <n:Picker x:Name="picker"/>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <!-- Settings window (win.opts.cs). Setting (E713) is in both Segoe Fluent Icons and Segoe MDL2 Assets. -->
+                    <Button
+                        x:Name="gear"
+                        Grid.Column="3"
+                        Click="gear_Click"
+                        VerticalAlignment="Bottom"
+                        Padding="8,6"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Settings (Ctrl+,)">
+                        <FontIcon Glyph="&#xE713;" FontSize="14"/>
+                    </Button>
                 </Grid>
-            </Border>
-        </Grid>
+            </Grid>
+        </Border>
 
         <!-- ================= Command bar overlay (hidden by default) ================= -->
         <Grid
@@ -677,7 +699,7 @@
             </Grid>
         </Grid>
 
-        <!-- The save-password bubble (win.pass.cs). It hangs under the address chip and is filled
+        <!-- The save-password bubble (win.pass.cs). It hangs under the address pill and is filled
              in code. Nothing dims the page behind it and it never blocks it. Like the command bar,
              it is always dark, so it is always drawn with the dark theme. -->
         <!-- The key drawn over a login field of the page (win.field.cs). The page script only says where the

@@ -8,10 +8,11 @@ using Windows.System;
 namespace neat;
 
 /// <summary>
-/// The title bar: logo, sidebar toggle, back / forward / reload, and the
-/// address chip (copy link, domain, bookmark star). The system still draws
-/// minimize / maximize / close at the right end, so Windows 11 snap layouts
-/// keep working.
+/// The title bar strip, and the address pill's text and copy button. The strip only drags the
+/// window: the logo, the sidebar toggle, back / forward / reload and the pill itself sit at the top
+/// of the sidebar now (win.xaml, win.pill.cs), and Holes carves the sidebar's buttons out of the
+/// drag area. The system still draws minimize / maximize / close at the right end, so Windows 11
+/// snap layouts keep working.
 /// </summary>
 public sealed partial class Win
 {
@@ -53,10 +54,16 @@ public sealed partial class Win
     }
 
     /// <summary>
-    /// Tells the system which rectangles of the title bar are buttons rather
+    /// Tells the system which rectangles of the title bar strip are buttons rather
     /// than window-drag area. Positions come from the buttons themselves and are
-    /// scaled to physical pixels. Runs after every layout, but only talks to the
-    /// system when something actually moved.
+    /// scaled to physical pixels. Runs after every layout (and after every change of the
+    /// sidebar's state), but only talks to the system when something actually moved.
+    ///
+    /// Only the sidebar reaches the strip. Its navigation row lies in the strip, so its
+    /// buttons are holes; the rest of the row drags the window. The address pill is below
+    /// the strip and needs none. A floating sidebar is a hole as a whole: the system does
+    /// not pass pointer events on over the drag area, and the sidebar has to know when the
+    /// pointer is on it or its peek would close under the pointer.
     /// </summary>
     private void Holes()
     {
@@ -68,7 +75,17 @@ public sealed partial class Win
         var k = root.XamlRoot.RasterizationScale;
         var all = new List<RectInt32>();
 
-        foreach (var b in new FrameworkElement[] { tog, back, fwd, reload, blk, copy, domb, keybtn, star })
+        // Out of sight (hidden, or stepping aside for the Library) the sidebar leaves no holes, or the
+        // strip would have dead spots that drag nothing.
+        var items = new List<FrameworkElement>();
+        if (SideShown())
+        {
+            items.AddRange(new FrameworkElement[] { tog, back, fwd, reload });
+            if (!_dock)
+                items.Add(side);
+        }
+
+        foreach (var b in items)
         {
             if (b.ActualWidth <= 0 || b.ActualHeight <= 0)
                 continue;
@@ -94,14 +111,20 @@ public sealed partial class Win
             .SetRegionRects(Microsoft.UI.Input.NonClientRegionKind.Passthrough, now);
     }
 
-    /// <summary>Shows the selected tab's site in the address chip.</summary>
+    /// <summary>Shows the selected tab's site in the address pill.</summary>
     private void ShowDom(Tab tab)
     {
         // Whether this page has saved logins decides if the key button shows (win.fill.cs).
         _ = Guard(UpdateKey, "updating the key button");
 
-        dom.Text = Dom(tab.Src);
-        ToolTipService.SetToolTip(domb, string.IsNullOrEmpty(tab.Src) ? "Search or enter address (Ctrl+L)" : tab.Src);
+        // An empty tab shows a dimmed hint instead of a name: the pill is where you start typing.
+        var empty = string.IsNullOrEmpty(tab.Src);
+        dom.Text = empty ? "Search..." : Dom(tab.Src);
+        dom.Opacity = empty ? 0.6 : 1;
+        ToolTipService.SetToolTip(domb, empty ? "Search or enter address (Ctrl+L)" : tab.Src);
+
+        // Only a web address can be copied from the button (as in Zen); Ctrl+Shift+C copies any.
+        copy.IsEnabled = AdUrl.IsWeb(tab.Src);
 
         // The Blocker panel and its chip are about the page shown now.
         BlkRefresh();

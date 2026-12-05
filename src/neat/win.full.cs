@@ -35,8 +35,13 @@ public sealed partial class Win
 
         _full = !_full;
 
-        // The bar's buttons are carved out of the drag area (Holes in win.bar.cs); once the bar is
-        // collapsed they have no size and are left out, so nothing else needs to change there.
-        bar.Visibility = _full ? Visibility.Collapsed : Visibility.Visible;
+        // The title bar strip steps aside, and so do the navigation row and the address pill at the top
+        // of the sidebar (they were part of the title bar before). The buttons are carved out of the
+        // drag area (Holes in win.bar.cs); once collapsed they have no size and are left out, so
+        // nothing else needs to change there.
+        var v = _full ? Visibility.Collapsed : Visibility.Visible;
+        bar.Visibility = v;
+        nav.Visibility = v;
+        pill.Visibility = v;
     }
 }

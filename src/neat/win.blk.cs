@@ -41,13 +41,35 @@ public sealed partial class Win
 
     private void BlkStop() => _blkTimer?.Stop();
 
-    /// <summary>Puts the panel at the page's corner. The page's column starts after a docked sidebar.</summary>
+    /// <summary>
+    /// Puts the panel at the page's corner. The page's column starts after a docked sidebar. A floating
+    /// sidebar would cover that corner, so the panel then goes to its right, where a docked sidebar
+    /// would have left the corner.
+    /// </summary>
     private void BlkPlace()
     {
         // The page has a margin on its left only when no sidebar sits beside it; the Library moves
         // the page with a translation, and the panel goes with it.
-        blkpanel.Margin = new Thickness(frame.Margin.Left + BlkGap, BlkGap, 0, 0);
+        var floating = !_dock && SideShown();
+        blkpanel.Margin = new Thickness((floating ? SideW : frame.Margin.Left) + BlkGap, BlkGap, 0, 0);
         blkpanel.Translation = frame.Translation;
+    }
+
+    /// <summary>
+    /// The total for the badge, short enough for the address pill: 842, 1.2K, 15K, 2.4M.
+    /// The panel shows the whole number.
+    /// </summary>
+    private static string BlkCount(int n)
+    {
+        var c = CultureInfo.CurrentCulture;
+
+        if (n < 1000)
+            return n.ToString(c);
+
+        if (n < 999_500)
+            return (n / 1000.0).ToString(n < 9_950 ? "0.#" : "0", c) + "K";
+
+        return (n / 1_000_000.0).ToString(n < 9_950_000 ? "0.#" : "0", c) + "M";
     }
 
     /// <summary>Opens or closes the panel.</summary>
@@ -62,6 +84,11 @@ public sealed partial class Win
         {
             BlkPlace();
             BlkRefresh();
+        }
+        else
+        {
+            // A peek that was kept open for the panel can close now (win.side.cs).
+            Leave();
         }
     }
 
@@ -82,7 +109,8 @@ public sealed partial class Win
         var host = BlkHost();
         var off = ads.IsOff(host);
 
-        var text = "Blocked: " + ads.Blocked.ToString("N0", CultureInfo.CurrentCulture);
+        // The badge in the address pill is small: the number only, shortened.
+        var text = BlkCount(ads.Blocked);
         if (blktxt.Text != text)
             blktxt.Text = text;
 
