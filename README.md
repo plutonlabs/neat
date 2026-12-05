@@ -43,6 +43,7 @@ src/neat/
   win.side.cs       sidebar states (docked, hidden, peeking) and tab row look
   win.bar.cs        title bar strip: click-through regions for the sidebar's buttons, the domain in the address pill, copy link
   win.pill.cs       the address pill at the top of the sidebar: its small buttons show while the pointer is on the sidebar
+  win.caps.cs       caption buttons: a test (F9) that hides them and shows them when the pointer rests on the top edge
   win.keys.cs       shortcut table and the script that reports keys pressed inside pages
   win.cmd.cs        command bar: the box and its list of suggestions, arrow keys
   win.sess.cs       session: open tabs kept for the next start, closed tabs (Ctrl+Shift+T)

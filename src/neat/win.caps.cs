@@ -1,9 +1,8 @@
 using System.Runtime.InteropServices;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
-using VirtualKey = Windows.System.VirtualKey;
+using Windows.System;
 
 namespace neat;
 
@@ -53,7 +52,7 @@ public sealed partial class Win
     private int _capsDwell;     // ms the pointer has been where it asks for a change
     private bool _capsSawEdge;  // XAML has reported the pointer in the top band since the last switch
     private bool _capsSawZone;  // XAML has reported the pointer over the button zone since the last switch
-    private DispatcherQueueTimer? _capsTimer;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _capsTimer;
 
     private void CapsInit()
     {
@@ -127,7 +126,7 @@ public sealed partial class Win
         Log.Write("bar", $"caps: {(shown ? "show" : "hide")} took {Environment.TickCount64 - started} ms; before [{before}] right after [{CapsInfo()}]");
 
         // Layout runs after this call returns; a shift of the client area shows in the numbers then.
-        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             if (!_closed)
                 Log.Write("bar", "caps: after layout [" + CapsInfo() + "]");
