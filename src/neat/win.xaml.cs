@@ -30,7 +30,7 @@ public sealed partial class Win : Window
         Backdrop.Apply(this);
 
         BarInit();
-        CapsInit();
+        TopInit();
 
         list.ItemsSource = _tabs;
         SideInit();
@@ -95,6 +95,7 @@ public sealed partial class Win : Window
         FpStop();
         ExtStop();
         CwsStop();
+        TopStop();
 
         if (AppWindow.Presenter is not OverlappedPresenter p)
             return;

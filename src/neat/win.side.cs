@@ -187,8 +187,10 @@ public sealed partial class Win
         // The Blocker panel stays at the page's corner, wherever the page starts now (win.blk.cs).
         BlkPlace();
 
-        // Which parts of the sidebar are click-through depends on its state (win.bar.cs). A change
-        // of state does not always cause a layout, so it is not left to the layout event alone.
+        // What the drag area covers (win.top.cs) and which parts of the sidebar are click-through
+        // (win.bar.cs) depend on its state. A change of state does not always cause a layout, so
+        // neither is left to the layout event alone.
+        BarShape();
         Holes();
     }
 

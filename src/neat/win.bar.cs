@@ -8,8 +8,8 @@ using Windows.System;
 namespace neat;
 
 /// <summary>
-/// The title bar strip, and the address pill's text and copy button. The strip only drags the
-/// window: the logo, the sidebar toggle, back / forward / reload and the pill itself sit at the top
+/// The drag area of the title bar, and the address pill's text and copy button. It only drags the
+/// window (what it covers: BarShape in win.top.cs): the logo, the sidebar toggle, back / forward / reload and the pill itself sit at the top
 /// of the sidebar now (win.xaml, win.pill.cs), and Holes carves the sidebar's buttons out of the
 /// drag area. The system still draws minimize / maximize / close at the right end, so Windows 11
 /// snap layouts keep working.
@@ -24,7 +24,8 @@ public sealed partial class Win
 
     private void BarInit()
     {
-        // The content reaches the top edge and the whole bar is the drag area.
+        // The content reaches the top edge. The drag area is the element "bar", whose shape follows what
+        // is on screen (BarShape in win.top.cs); the system's buttons are shown and hidden there too.
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(bar);
 
@@ -54,14 +55,14 @@ public sealed partial class Win
     }
 
     /// <summary>
-    /// Tells the system which rectangles of the title bar strip are buttons rather
+    /// Tells the system which rectangles of the drag area are buttons rather
     /// than window-drag area. Positions come from the buttons themselves and are
     /// scaled to physical pixels. Runs after every layout (and after every change of the
     /// sidebar's state), but only talks to the system when something actually moved.
     ///
-    /// Only the sidebar reaches the strip. Its navigation row lies in the strip, so its
-    /// buttons are holes; the rest of the row drags the window. The address pill is below
-    /// the strip and needs none. A floating sidebar is a hole as a whole: the system does
+    /// Only the sidebar reaches the drag area. While it is docked, its navigation row lies in
+    /// the drag area (BarShape in win.top.cs), so its buttons are holes and the rest of the row
+    /// drags the window. The address pill is below it and needs none. A floating sidebar is a hole as a whole: the system does
     /// not pass pointer events on over the drag area, and the sidebar has to know when the
     /// pointer is on it or its peek would close under the pointer.
     /// </summary>

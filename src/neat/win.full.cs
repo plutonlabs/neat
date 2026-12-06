@@ -43,5 +43,8 @@ public sealed partial class Win
         bar.Visibility = v;
         nav.Visibility = v;
         pill.Visibility = v;
+
+        // And the resting strip goes: the page gets the whole window (win.top.cs).
+        TopFull();
     }
 }

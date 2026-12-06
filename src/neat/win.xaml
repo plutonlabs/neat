@@ -10,7 +10,9 @@
         RequestedTheme="Dark"
         KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.RowDefinitions>
-            <RowDefinition Height="32"/>
+            <!-- The resting strip at the top of the window. Its height is TopRest in win.top.cs, which sets
+                 it again at start; the page starts below it. -->
+            <RowDefinition x:Name="toprow" Height="8"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -26,15 +28,24 @@
              page). Texture 0 hides it. The tiles are added in look/win.grain.cs. -->
         <Canvas x:Name="grain" Grid.RowSpan="2" IsHitTestVisible="False" Visibility="Collapsed"/>
 
-        <!-- ================= Title bar strip (always visible) =================
-             Only the drag area is left of it: the logo, the navigation and the address pill now
-             live at the top of the sidebar (below), in the same 30px band. The system draws
-             minimize / maximize / close over the right end. The empty parts of this strip drag the
-             window; the sidebar's buttons that lie over it are carved out as click-through regions
-             in win.bar.cs. -->
-        <Grid x:Name="bar" Grid.Row="0" Background="Transparent"/>
+        <!-- ================= Drag area (always there) =================
+             Nothing to see: only the area of the window that drags it, handed to the system with
+             SetTitleBar. The logo, the navigation and the address pill live at the top of the sidebar
+             (below), in a 30px band. What this element covers follows what is on screen, and is set
+             in code (BarShape in win.top.cs): that band while the sidebar is docked, the whole top
+             while the bar below is shown, otherwise the resting strip. The sidebar's buttons that lie
+             over it are carved out as click-through regions in win.bar.cs. -->
+        <Grid
+            x:Name="bar"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            VerticalAlignment="Top"
+            HorizontalAlignment="Left"
+            Width="260"
+            Height="32"
+            Background="Transparent"/>
 
-        <!-- ================= Body (below the title bar) ================= -->
+        <!-- ================= Body (below the resting strip) ================= -->
         <Grid x:Name="body" Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="col0" Width="260"/>
@@ -179,6 +190,21 @@
                 PointerEntered="hot_In"
                 PointerExited="hot_Out"/>
         </Grid>
+
+        <!-- The bar that slides in over the top of the page when the pointer rests on the top edge
+             (win.top.cs). It is only the backing: the system draws minimize / maximize / close over its
+             right end, at the same moment. It lies over the page without moving it, begins beside a docked
+             sidebar (set in code) and goes under a floating one. Its colour is the window's own, solid
+             (set when it shows). It takes no clicks: the system handles the drag and the buttons. -->
+        <Grid
+            x:Name="caps"
+            Grid.RowSpan="2"
+            VerticalAlignment="Top"
+            HorizontalAlignment="Stretch"
+            Height="32"
+            CornerRadius="0,0,0,10"
+            Opacity="0"
+            IsHitTestVisible="False"/>
 
         <!-- Sidebar: one element, three states (see win.side.cs): docked beside the page, hidden, or
              floating over the page while the pointer is at the left edge. It is a layer of the
