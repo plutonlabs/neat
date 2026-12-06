@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml.Hosting;
@@ -18,14 +19,21 @@ namespace neat;
 /// The top edge of the cut can be moved down (RoundTop, used by win.top.cs): then the top of the page
 /// is cut away, the window shows there, and the page's top corners are rounded at the new edge, with
 /// the same radius as the bottom ones. Nothing is laid out again; the web view is only hidden.
+/// The move is made frame by frame in code (CutStep), with an ease in and out, and not with a
+/// composition animation: nothing then depends on which properties of the geometry can be animated.
 /// </summary>
 public sealed partial class Win
 {
     // The rounded shape the page is cut to. Made when the frame is first laid out.
     private CompositionRoundedRectangleGeometry? _cut;
 
-    // How far down from the frame's top the cut starts now (or is moving to), in DIPs. 0 at rest.
+    // How far down from the frame's top the cut starts, in DIPs, 0 at rest: where it is going to (_cutTop),
+    // where it is now (_cutNow) and where this move began (_cutFrom, at the time _cutStart).
     private float _cutTop;
+    private float _cutNow;
+    private float _cutFrom;
+    private long _cutStart;
+    private bool _cutMoving;
 
     // How many times the cut failed. Windows refuses the visual now and then (while the window is
     // being resized, for one), and every resize step asks again, so only the first failure is
@@ -40,8 +48,8 @@ public sealed partial class Win
 
     /// <summary>
     /// Moves the top edge of the cut down to <paramref name="top"/> DIPs below the frame's top (or back
-    /// to 0), with an ease in and out. The bottom edge stays where it is. Does nothing until the cut
-    /// exists (RoundReady).
+    /// to 0), over TopAnim ms with an ease in and out. The bottom edge stays where it is. Does nothing
+    /// until the cut exists (RoundReady). A move that is still going on is turned round from where it is.
     /// </summary>
     private void RoundTop(float top)
     {
@@ -49,35 +57,74 @@ public sealed partial class Win
             return;
 
         _cutTop = top;
+        _cutFrom = _cutNow;
+        _cutStart = Stopwatch.GetTimestamp();
 
-        var size = frame.ActualSize;
-        var c = _cut.Compositor;
-        var ease = c.CreateCubicBezierEasingFunction(new Vector2(0.42f, 0f), new Vector2(0.58f, 1f));
-
-        // The edge and the size go together, or the bottom would move.
-        var move = c.CreateVector2KeyFrameAnimation();
-        move.Duration = TimeSpan.FromMilliseconds(TopAnim);
-        move.InsertKeyFrame(1f, new Vector2(0, top), ease);
-        _cut.StartAnimation("Offset", move);
-
-        var grow = c.CreateVector2KeyFrameAnimation();
-        grow.Duration = TimeSpan.FromMilliseconds(TopAnim);
-        grow.InsertKeyFrame(1f, new Vector2(size.X, Math.Max(0, size.Y - top)), ease);
-        _cut.StartAnimation("Size", grow);
+        // Each frame of the move calls CutStep until it has arrived.
+        if (!_cutMoving)
+        {
+            _cutMoving = true;
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += CutStep;
+        }
     }
 
-    /// <summary>Puts the cut back at once, with no animation (the top bar gave up).</summary>
-    private void RoundReset()
+    /// <summary>One frame of the move: where the edge is by now, put on the geometry.</summary>
+    private void CutStep(object? sender, object e)
     {
-        _cutTop = 0;
+        try
+        {
+            if (_closed)
+            {
+                CutStop();
+                return;
+            }
 
+            var t = (float)(Stopwatch.GetElapsedTime(_cutStart).TotalMilliseconds / TopAnim);
+            if (t >= 1f)
+            {
+                t = 1f;
+                CutStop();
+            }
+
+            // Smoothstep: slow, fast, slow, like an ease in and out.
+            var k = t * t * (3f - 2f * t);
+            _cutNow = _cutFrom + (_cutTop - _cutFrom) * k;
+            CutApply();
+        }
+        catch (Exception ex)
+        {
+            CutStop();
+            Log.Error("look", ex, "moving the page's cut failed");
+        }
+    }
+
+    private void CutStop()
+    {
+        if (!_cutMoving)
+            return;
+
+        _cutMoving = false;
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= CutStep;
+    }
+
+    /// <summary>Puts the geometry where _cutNow says: the top edge there, the bottom edge where it was.</summary>
+    private void CutApply()
+    {
         if (_cut is null)
             return;
 
-        _cut.StopAnimation("Offset");
-        _cut.StopAnimation("Size");
-        _cut.Offset = Vector2.Zero;
-        _cut.Size = frame.ActualSize;
+        var size = frame.ActualSize;
+        _cut.Offset = new Vector2(0, _cutNow);
+        _cut.Size = new Vector2(size.X, Math.Max(0, size.Y - _cutNow));
+    }
+
+    /// <summary>Puts the cut back at once, with no move (the top bar gave up).</summary>
+    private void RoundReset()
+    {
+        CutStop();
+        _cutTop = 0;
+        _cutNow = 0;
+        CutApply();
     }
 
     /// <summary>True once the page's cut has been made (after the frame's first layout).</summary>
@@ -97,9 +144,7 @@ public sealed partial class Win
             }
 
             var r = (float)frame.CornerRadius.TopLeft;
-            var size = frame.ActualSize;
-            _cut.Offset = new Vector2(0, _cutTop);
-            _cut.Size = new Vector2(size.X, Math.Max(0, size.Y - _cutTop));
+            CutApply();
             _cut.CornerRadius = new Vector2(r, r);
 
             if (_cutFailures > 0)

@@ -16,7 +16,7 @@ namespace neat;
 /// the gradient, the grain and the margin round the page, the same layers that are behind the sidebar
 /// (look/win.wash.cs, look/win.grain.cs). So the bar cannot differ in colour or grain from the window.
 /// The cut is the page's own rounded clip (look/win.round.cs), whose top edge is moved down to the bottom
-/// of the bar with an ease in and out (RoundTop): the page then has rounded top corners under the bar,
+/// of the bar over TopAnim ms with an ease in and out (RoundTop): the page then has rounded top corners under the bar,
 /// of the same radius as its bottom ones, as in Zen.
 ///
 /// The buttons are drawn by the system, and XAML cannot show or hide them. They are shown and hidden by
@@ -135,18 +135,35 @@ public sealed partial class Win
         _topTimer?.Stop();
         _topBtnTimer?.Stop();
 
+        // Each step alone, so that one that fails cannot keep the others from happening: above all, the
+        // window must get its buttons back.
+        try
+        {
+            AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
+        }
+        catch (Exception)
+        {
+            // Nothing more can be done for the buttons.
+        }
+
         try
         {
             // The page's top must not stay cut away.
             RoundReset();
+        }
+        catch (Exception)
+        {
+            // The page keeps its top as it is.
+        }
 
-            AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
+        try
+        {
             toprow.Height = new GridLength(TopLegacy);
             BarShape();
         }
         catch (Exception)
         {
-            // Nothing more can be done for the buttons.
+            // The row keeps its height.
         }
     }
 
