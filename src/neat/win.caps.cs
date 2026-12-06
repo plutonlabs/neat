@@ -27,6 +27,11 @@ namespace neat;
 /// ways can be compared. Every switch logs the title bar's numbers before, right after and after layout,
 /// so a flicker or a shift of the client area shows up in the log.
 ///
+/// Version 2: the pointer test now counts the pixels of a restored window's resize border at the top
+/// (they are the window's, not the content's, and v1 missed them), the pointer is not read for 300 ms after
+/// a switch, and the log says much more: the window's state, its rectangle and where its client area
+/// starts (so a shift on a switch shows), and every time the pointer starts or stops asking for a switch.
+///
 /// F9 only works while focus is in the window's own controls (the sidebar, the bar), not inside a page,
 /// and it is not in the shortcut table (win.keys.cs) so it does not show on the Shortcuts page.
 /// </summary>
@@ -46,10 +51,16 @@ public sealed partial class Win
 
     private const int CapsDelay = 200;   // ms the pointer must rest before the buttons show, and be away before they hide
     private const int CapsTick = 50;     // ms between looks at the pointer
+    private const int CapsCool = 300;    // ms after a switch in which the pointer is not read
+    private const int CapsSampleMax = 300;   // how many pointer samples are written to the log in all
 
     private bool _caps;         // the spike is on
     private bool _capsShown;    // the caption buttons are shown now
     private int _capsDwell;     // ms the pointer has been where it asks for a change
+    private int _capsCool;      // ms left of the pause after a switch
+    private bool _capsAsking;   // the pointer is where it asks for a change
+    private int _capsTicks;     // looks at the pointer so far
+    private int _capsSamples;   // pointer samples written to the log so far
     private bool _capsSawEdge;  // XAML has reported the pointer in the top band since the last switch
     private bool _capsSawZone;  // XAML has reported the pointer over the button zone since the last switch
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _capsTimer;
@@ -78,8 +89,8 @@ public sealed partial class Win
         // A shift of the client area would show up here as a size change.
         AppWindow.Changed += (s, e) =>
         {
-            if (_caps && !_closed && e.DidSizeChange)
-                Log.Write("bar", "caps: window size changed; " + CapsInfo());
+            if (_caps && !_closed && (e.DidSizeChange || e.DidPresenterChange))
+                Log.Write("bar", $"caps: window {(e.DidPresenterChange ? "presenter" : "size")} changed; " + CapsInfo());
         };
     }
 
@@ -101,6 +112,7 @@ public sealed partial class Win
         if (on)
         {
             Log.Write("bar", "caps: spike on; " + CapsInfo());
+            Log.Write("bar", "caps: geometry " + CapsGeometry());
             CapsShow(false);
             _capsTimer?.Start();
         }
@@ -122,6 +134,9 @@ public sealed partial class Win
         _capsShown = shown;
         _capsSawEdge = false;
         _capsSawZone = false;
+        _capsAsking = false;
+        _capsDwell = 0;
+        _capsCool = CapsCool;
 
         Log.Write("bar", $"caps: {(shown ? "show" : "hide")} took {Environment.TickCount64 - started} ms; before [{before}] right after [{CapsInfo()}]");
 
@@ -129,7 +144,7 @@ public sealed partial class Win
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             if (!_closed)
-                Log.Write("bar", "caps: after layout [" + CapsInfo() + "]");
+                Log.Write("bar", "caps: after layout [" + CapsInfo() + "] geometry " + CapsGeometry());
         });
     }
 
@@ -148,7 +163,17 @@ public sealed partial class Win
 
         try
         {
-            if (!CapsPointer(out var x, out var y))
+            _capsTicks++;
+
+            // Right after a switch the title bar settles (a restored window may move its client area by a
+            // few pixels). The pointer is not read meanwhile, so a shift cannot flip the switch back.
+            if (_capsCool > 0)
+            {
+                _capsCool -= CapsTick;
+                return;
+            }
+
+            if (!CapsPointer(out var x, out var y, out var top))
                 return;
 
             var k = root.XamlRoot?.RasterizationScale ?? 1;
@@ -156,17 +181,33 @@ public sealed partial class Win
             if (_capsShown)
                 band = Math.Max(CapsBand, AppWindow.TitleBar.Height / k);
 
-            // Negative numbers are above or left of the window, beyond its right or bottom is outside too.
-            var inside = x >= CapsSkip && x <= root.ActualWidth && y >= 0 && y <= band;
+            // The pointer is over the window when it is inside it sideways and not above its top edge.
+            // y can be negative at the very top of a restored window: the pixels of its resize border
+            // belong to the window, not to its content, and they count as the edge.
+            var over = x >= 0 && x <= root.ActualWidth && top >= 0;
+            var inside = over && x >= CapsSkip && y <= band;
 
             // Hidden: the pointer asks for a change by being inside. Shown: by being outside.
             var asks = _capsShown ? !inside : inside;
+
+            if (asks && !_capsAsking)
+                Log.Write("bar", $"caps: pointer starts asking to {(_capsShown ? "hide" : "show")} at x={x:0} y={y:0} top={top:0} (band {band:0})");
+            else if (!asks && _capsAsking && _capsDwell < CapsDelay)
+                Log.Write("bar", $"caps: pointer stopped asking after {_capsDwell} ms at x={x:0} y={y:0} top={top:0} (band {band:0})");
+            _capsAsking = asks;
+
+            // A few samples while the pointer is near the top, to see where it really is.
+            if (over && top <= 40 && _capsTicks % 10 == 0 && _capsSamples < CapsSampleMax)
+            {
+                _capsSamples++;
+                Log.Write("bar", $"caps: sample x={x:0} y={y:0} top={top:0} band={band:0} inside={inside} asks={asks} dwell={_capsDwell} buttons={(_capsShown ? "shown" : "hidden")}");
+            }
+
             _capsDwell = asks ? _capsDwell + CapsTick : 0;
             if (_capsDwell < CapsDelay)
                 return;
 
-            _capsDwell = 0;
-            Log.Write("bar", $"caps: pointer {(inside ? "rests on the top band" : "is away from the top band")} at {x:0},{y:0} (band {band:0})");
+            Log.Write("bar", $"caps: pointer {(inside ? "rests on the top band" : "is away from the top band")} at x={x:0} y={y:0} top={top:0} (band {band:0})");
             CapsShow(!_capsShown);
         }
         catch (Exception ex)
@@ -206,8 +247,34 @@ public sealed partial class Win
         {
             var tb = AppWindow.TitleBar;
             var c = AppWindow.ClientSize;
-            return $"option={tb.PreferredHeightOption} height={tb.Height} left={tb.LeftInset} right={tb.RightInset}"
+            var state = AppWindow.Presenter is OverlappedPresenter op ? op.State.ToString() : AppWindow.Presenter.Kind.ToString();
+            return $"state={state} option={tb.PreferredHeightOption} height={tb.Height} left={tb.LeftInset} right={tb.RightInset}"
                 + $" client={c.Width}x{c.Height} root={root.ActualWidth:0}x{root.ActualHeight:0} page={frame.ActualWidth:0}x{frame.ActualHeight:0}";
+        }
+        catch (Exception ex)
+        {
+            return "unavailable: " + ex.GetType().Name;
+        }
+    }
+
+    /// <summary>
+    /// Where the window is on the screen and where its content starts inside it, in physical pixels.
+    /// topGap is how far below the window's top edge the content begins: if it changes when the buttons
+    /// show or hide, the content moved.
+    /// </summary>
+    private string CapsGeometry()
+    {
+        try
+        {
+            var h = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            if (!GetWindowRect(h, out var r))
+                return "window rectangle unavailable";
+
+            var o = new CapsPoint();
+            if (!ClientToScreen(h, ref o))
+                return "client origin unavailable";
+
+            return $"window=({r.Left},{r.Top})-({r.Right},{r.Bottom}) clientOrigin=({o.X},{o.Y}) topGap={o.Y - r.Top} leftGap={o.X - r.Left}";
         }
         catch (Exception ex)
         {
@@ -224,27 +291,53 @@ public sealed partial class Win
         public int Y;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CapsRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
     [DllImport("user32.dll")]
     private static extern bool GetCursorPos(out CapsPoint p);
 
     [DllImport("user32.dll")]
     private static extern bool ScreenToClient(IntPtr hwnd, ref CapsPoint p);
 
-    /// <summary>The pointer's place in the window's content, in DIPs from its top-left corner.</summary>
-    private bool CapsPointer(out double x, out double y)
+    [DllImport("user32.dll")]
+    private static extern bool ClientToScreen(IntPtr hwnd, ref CapsPoint p);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hwnd, out CapsRect r);
+
+    /// <summary>
+    /// The pointer's place in the window's content, in DIPs from its top-left corner (x, y; y is negative
+    /// over the top resize border of a restored window), and how far it is below the window's own top
+    /// edge (top; negative above the window).
+    /// </summary>
+    private bool CapsPointer(out double x, out double y, out double top)
     {
         x = 0;
         y = 0;
+        top = 0;
 
-        if (root.XamlRoot is null || !GetCursorPos(out var p))
+        if (root.XamlRoot is null || !GetCursorPos(out var screen))
             return false;
 
-        if (!ScreenToClient(WinRT.Interop.WindowNative.GetWindowHandle(this), ref p))
+        var h = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        if (!GetWindowRect(h, out var r))
+            return false;
+
+        var p = screen;
+        if (!ScreenToClient(h, ref p))
             return false;
 
         var k = root.XamlRoot.RasterizationScale;
         x = p.X / k;
         y = p.Y / k;
+        top = (screen.Y - r.Top) / k;
         return true;
     }
 }
