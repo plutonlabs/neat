@@ -14,11 +14,18 @@ namespace neat;
 /// The cut is made in the composition layer, where a rounded clip can be put on any element's
 /// visual, and it applies to everything drawn inside the frame, the web view included. The radius
 /// is the frame's own CornerRadius (r_web in app.xaml), so there is one place to change it.
+///
+/// The top edge of the cut can be moved down (RoundTop, used by win.top.cs): then the top of the page
+/// is cut away, the window shows there, and the page's top corners are rounded at the new edge, with
+/// the same radius as the bottom ones. Nothing is laid out again; the web view is only hidden.
 /// </summary>
 public sealed partial class Win
 {
     // The rounded shape the page is cut to. Made when the frame is first laid out.
     private CompositionRoundedRectangleGeometry? _cut;
+
+    // How far down from the frame's top the cut starts now (or is moving to), in DIPs. 0 at rest.
+    private float _cutTop;
 
     // How many times the cut failed. Windows refuses the visual now and then (while the window is
     // being resized, for one), and every resize step asks again, so only the first failure is
@@ -30,6 +37,51 @@ public sealed partial class Win
         // The shape follows the frame as the window or the sidebar changes its size.
         frame.SizeChanged += (s, e) => Round();
     }
+
+    /// <summary>
+    /// Moves the top edge of the cut down to <paramref name="top"/> DIPs below the frame's top (or back
+    /// to 0), with an ease in and out. The bottom edge stays where it is. Does nothing until the cut
+    /// exists (RoundReady).
+    /// </summary>
+    private void RoundTop(float top)
+    {
+        if (_cut is null)
+            return;
+
+        _cutTop = top;
+
+        var size = frame.ActualSize;
+        var c = _cut.Compositor;
+        var ease = c.CreateCubicBezierEasingFunction(new Vector2(0.42f, 0f), new Vector2(0.58f, 1f));
+
+        // The edge and the size go together, or the bottom would move.
+        var move = c.CreateVector2KeyFrameAnimation();
+        move.Duration = TimeSpan.FromMilliseconds(TopAnim);
+        move.InsertKeyFrame(1f, new Vector2(0, top), ease);
+        _cut.StartAnimation("Offset", move);
+
+        var grow = c.CreateVector2KeyFrameAnimation();
+        grow.Duration = TimeSpan.FromMilliseconds(TopAnim);
+        grow.InsertKeyFrame(1f, new Vector2(size.X, Math.Max(0, size.Y - top)), ease);
+        _cut.StartAnimation("Size", grow);
+    }
+
+    /// <summary>Puts the cut back at once, with no animation (the top bar gave up).</summary>
+    private void RoundReset()
+    {
+        _cutTop = 0;
+
+        if (_cut is null)
+            return;
+
+        _cut.StopAnimation("Offset");
+        _cut.StopAnimation("Size");
+        _cut.Offset = Vector2.Zero;
+        _cut.Size = frame.ActualSize;
+    }
+
+    /// <summary>True once the page's cut has been made (after the frame's first layout).</summary>
+    private bool RoundReady => _cut is not null;
 
     private void Round()
     {
@@ -45,7 +97,9 @@ public sealed partial class Win
             }
 
             var r = (float)frame.CornerRadius.TopLeft;
-            _cut.Size = frame.ActualSize;
+            var size = frame.ActualSize;
+            _cut.Offset = new Vector2(0, _cutTop);
+            _cut.Size = new Vector2(size.X, Math.Max(0, size.Y - _cutTop));
             _cut.CornerRadius = new Vector2(r, r);
 
             if (_cutFailures > 0)
