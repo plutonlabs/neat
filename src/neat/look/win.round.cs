@@ -6,15 +6,20 @@ using Microsoft.UI.Xaml.Hosting;
 namespace neat;
 
 /// <summary>
-/// Rounds the corners of the page. The frame around the web view (win.xaml) has rounded corners
-/// and a solid fill, but a Border does not cut its content to them: the web view is a plain
-/// rectangle drawn on top, so its square corners stick out of the rounded fill. They were hard
-/// to see while the window colour behind them was nearly as dark as the page, and showed as soon
-/// as the colour got brighter (a higher opacity, a light window).
+/// Rounds the corners of the page. The page's fill and web views live in host, inside the frame
+/// (win.xaml), but a Border does not cut its content to its rounded corners: the web view is a plain
+/// rectangle drawn on top, so its square corners would stick out. They are hard to see while the
+/// window colour behind them is nearly as dark as the page, and show as soon as the colour gets
+/// brighter (a higher opacity, a light window).
 ///
 /// The cut is made in the composition layer, where a rounded clip can be put on any element's
-/// visual, and it applies to everything drawn inside the frame, the web view included. The radius
-/// is the frame's own CornerRadius (r_web in app.xaml), so there is one place to change it.
+/// visual, and it applies to everything drawn inside host, the web view included. The radius is the
+/// frame's own CornerRadius (r_web in app.xaml), so there is one place to change it.
+///
+/// The clip is on host and not on the frame itself because the frame has a TranslationTransition
+/// (the Library pushes the page aside, win.lib.cs), and Windows refuses ElementCompositionPreview.
+/// GetElementVisual on an element that has one ("Access denied ... has the TranslationTransition
+/// property in use"). Until this was moved the cut was never made at all.
 ///
 /// The top edge of the cut can be moved down (RoundTop, used by win.top.cs): then the top of the page
 /// is cut away, the window shows there, and the page's top corners are rounded at the new edge, with
@@ -24,7 +29,7 @@ namespace neat;
 /// </summary>
 public sealed partial class Win
 {
-    // The rounded shape the page is cut to. Made when the frame is first laid out.
+    // The rounded shape the page is cut to. Made when host is first laid out.
     private CompositionRoundedRectangleGeometry? _cut;
 
     // How far down from the frame's top the cut starts, in DIPs, 0 at rest: where it is going to (_cutTop),
@@ -42,8 +47,8 @@ public sealed partial class Win
 
     private void RoundInit()
     {
-        // The shape follows the frame as the window or the sidebar changes its size.
-        frame.SizeChanged += (s, e) => Round();
+        // The shape follows host as the window or the sidebar changes its size.
+        host.SizeChanged += (s, e) => Round();
     }
 
     /// <summary>
@@ -113,7 +118,7 @@ public sealed partial class Win
         if (_cut is null)
             return;
 
-        var size = frame.ActualSize;
+        var size = host.ActualSize;
         _cut.Offset = new Vector2(0, _cutNow);
         _cut.Size = new Vector2(size.X, Math.Max(0, size.Y - _cutNow));
     }
@@ -127,7 +132,7 @@ public sealed partial class Win
         CutApply();
     }
 
-    /// <summary>True once the page's cut has been made (after the frame's first layout).</summary>
+    /// <summary>True once the page's cut has been made (after host's first layout).</summary>
     private bool RoundReady => _cut is not null;
 
     private void Round()
@@ -135,12 +140,13 @@ public sealed partial class Win
         // This runs from layout: an exception leaving it would end the app.
         try
         {
-            var visual = ElementCompositionPreview.GetElementVisual(frame);
+            var visual = ElementCompositionPreview.GetElementVisual(host);
 
             if (_cut is null)
             {
                 _cut = visual.Compositor.CreateRoundedRectangleGeometry();
                 visual.Clip = visual.Compositor.CreateGeometricClip(_cut);
+                Log.Write("look", "page clip made");
             }
 
             var r = (float)frame.CornerRadius.TopLeft;

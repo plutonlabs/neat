@@ -57,13 +57,15 @@
                 x:Name="frame"
                 Grid.Column="1"
                 Margin="0,0,6,6"
-                CornerRadius="{StaticResource r_web}"
-                Background="#FF0F0F0F">
-                <!-- Every tab's web view lives here; only the selected one is visible. The rounded cut
-                     round the whole frame (look/win.round.cs) also moves down when the pointer rests on
-                     the top edge (win.top.cs): the window's own colour and grain show where the top of the
-                     page was, as the bar, and the page's top corners are rounded under it. -->
-                <Grid x:Name="host"/>
+                CornerRadius="{StaticResource r_web}">
+                <!-- Every tab's web view lives here; only the selected one is visible. The page's fill is
+                     this element's and not the frame's (look/win.paint.cs), because the rounded cut
+                     (look/win.round.cs) is made on this element and not on the frame: the frame has a
+                     TranslationTransition (the Library pushes the page aside) and Windows refuses its
+                     visual while that is set. The cut also moves down when the pointer rests on the top
+                     edge (win.top.cs): the window's own colour and grain show where the top of the page
+                     was, as the bar, and the page's top corners are rounded under it. -->
+                <Grid x:Name="host" Background="#FF0F0F0F"/>
             </Border>
 
             <!-- NEAT Blocker panel (win.blk.cs). It sits in the page's column, a few pixels inside the page's
