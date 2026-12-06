@@ -33,7 +33,7 @@
              SetTitleBar. The logo, the navigation and the address pill live at the top of the sidebar
              (below), in a 30px band. What this element covers follows what is on screen, and is set
              in code (BarShape in win.top.cs): that band while the sidebar is docked, the whole top
-             while the bar below is shown, otherwise the resting strip. The sidebar's buttons that lie
+             while the bar is shown, otherwise the resting strip. The sidebar's buttons that lie
              over it are carved out as click-through regions in win.bar.cs. -->
         <Grid
             x:Name="bar"
@@ -57,10 +57,13 @@
                 x:Name="frame"
                 Grid.Column="1"
                 Margin="0,0,6,6"
-                CornerRadius="{StaticResource r_web}"
-                Background="#FF0F0F0F">
-                <!-- Every tab's web view lives here; only the selected one is visible. -->
-                <Grid x:Name="host"/>
+                CornerRadius="{StaticResource r_web}">
+                <!-- Every tab's web view lives here; only the selected one is visible. The page's fill is
+                     this element's and not the frame's (look/win.paint.cs): when the pointer rests on the
+                     top edge, win.top.cs cuts the top of this element away, fill and web views alike, and
+                     the window's own colour and grain show where it was, as the bar. A fill on the frame
+                     would stay in place under the cut. -->
+                <Grid x:Name="host" Background="#FF0F0F0F"/>
             </Border>
 
             <!-- NEAT Blocker panel (win.blk.cs). It sits in the page's column, a few pixels inside the page's
@@ -190,21 +193,6 @@
                 PointerEntered="hot_In"
                 PointerExited="hot_Out"/>
         </Grid>
-
-        <!-- The bar that slides in over the top of the page when the pointer rests on the top edge
-             (win.top.cs). It is only the backing: the system draws minimize / maximize / close over its
-             right end, at the same moment. It lies over the page without moving it, begins beside a docked
-             sidebar (set in code) and goes under a floating one. Its colour is the window's own, solid
-             (set when it shows). It takes no clicks: the system handles the drag and the buttons. -->
-        <Grid
-            x:Name="caps"
-            Grid.RowSpan="2"
-            VerticalAlignment="Top"
-            HorizontalAlignment="Stretch"
-            Height="32"
-            CornerRadius="0,0,0,10"
-            Opacity="0"
-            IsHitTestVisible="False"/>
 
         <!-- Sidebar: one element, three states (see win.side.cs): docked beside the page, hidden, or
              floating over the page while the pointer is at the left edge. It is a layer of the

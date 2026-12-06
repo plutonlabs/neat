@@ -1,23 +1,30 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Hosting;
 
 namespace neat;
 
 /// <summary>
 /// The top of the window, as in Zen. At rest the title bar is only a thin strip (<see cref="TopRest"/>
 /// DIPs): the page starts below it and the system's minimize / maximize / close buttons are not shown.
-/// When the pointer rests on the top edge for <see cref="TopDelay"/> ms, a bar with the window buttons
-/// slides in over the top of the page (the page does not move or resize), and it slides out again once
-/// the pointer has been away for the same time.
+/// When the pointer rests on the top edge for <see cref="TopDelay"/> ms, the top of the page is cut
+/// away and the buttons appear in the room it leaves; once the pointer has been away for the same time
+/// it all goes back. The page does not move or resize while this happens, it is only cut.
 ///
-/// How it works. The buttons are drawn by the system, and XAML cannot show or hide them. They are shown
-/// and hidden by switching AppWindowTitleBar.PreferredHeightOption between Standard and Collapsed (tested
-/// in the spike this replaces). The "bar" itself, the element named caps, is only the backing behind the
-/// buttons: it slides and fades in, in step with the switch.
+/// The "bar" has no background of its own. What shows where the page was cut is the window itself:
+/// the gradient, the grain and the margin round the page, the same layers that are behind the sidebar
+/// (look/win.wash.cs, look/win.grain.cs). So the bar cannot differ in colour or grain from the window,
+/// and the page meets it with a straight edge, as in Zen. The cut is one inset clip on the element
+/// that holds the page (host), on top of the page's rounded corners (look/win.round.cs); it is moved
+/// with a composition animation (ease in and out), so the page is never laid out again. For that the
+/// page's fill belongs to host, not to frame (look/win.paint.cs): a fill on frame would stay.
+///
+/// The buttons are drawn by the system, and XAML cannot show or hide them. They are shown and hidden by
+/// switching AppWindowTitleBar.PreferredHeightOption between Standard and Collapsed (tested in the
+/// spike this replaces).
 ///
 /// The pointer is looked at with a timer (GetCursorPos) and not with pointer events: the system owns the
 /// title bar area and XAML is not told about the pointer over it. The pixels of a restored window's top
@@ -26,8 +33,8 @@ namespace neat;
 /// The drag area follows what is on screen (BarShape): the sidebar's navigation row while the sidebar is
 /// docked, the whole top while the bar is shown, otherwise the resting strip.
 ///
-/// Where the title bar cannot be customised (IsCustomizationSupported), none of this runs and the title
-/// bar stays the 32px row it was.
+/// Where the title bar cannot be customised (IsCustomizationSupported), or the cut cannot be made, none
+/// of this runs and the title bar stays the 32px row it was.
 /// </summary>
 public sealed partial class Win
 {
@@ -40,6 +47,9 @@ public sealed partial class Win
     // Height of the bar before the system says what it is (Standard is 32 DIPs); then the system's number is used.
     private const double BarH = 32;
 
+    // The bar's height now, in DIPs. The page is cut from the top of the window down to here.
+    private double _topH = BarH;
+
     // The part at the right where the system draws the buttons, and the flyout it hangs below the maximize
     // button (snap layouts): a pointer that went down from the buttons into it must not close the bar.
     private const double TopZone = 150;
@@ -49,7 +59,7 @@ public sealed partial class Win
     private const int TopDelay = 200;   // ms the pointer must rest before the bar shows, and be away before it hides
     private const int TopTick = 50;     // ms between looks at the pointer
     private const int TopCool = 300;    // ms after a switch in which the pointer is not read
-    private const int TopAnim = 150;    // ms the bar takes to slide and fade
+    private const int TopAnim = 150;    // ms the page's top takes to go and to come back
 
     private bool _topOn;                // the title bar can be customised and this is running
     private bool _topShown;             // the bar and the buttons are shown now
@@ -59,7 +69,10 @@ public sealed partial class Win
     private int _topDwell;              // ms the pointer has been where it asks for a change
     private int _topCoolLeft;           // ms left of the pause after a switch
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _topTimer;
-    private readonly LinearGradientBrush _topBrush = new() { MappingMode = BrushMappingMode.Absolute };
+
+    // The cut in the page: how far down from the top of host the page is hidden. Made when host is loaded.
+    private InsetClip? _topClip;
+    private CompositionEasingFunction? _topEase;
 
     private void TopInit()
     {
@@ -67,21 +80,17 @@ public sealed partial class Win
         {
             Log.Write("bar", "top: title bar customization is not supported here, the title bar stays a 32px row");
             toprow.Height = new GridLength(TopLegacy);
-            caps.Visibility = Visibility.Collapsed;
             BarShape();
             return;
         }
 
         _topOn = true;
         toprow.Height = new GridLength(TopRest);
-        caps.Height = BarH;
-        caps.Translation = new Vector3(0, (float)-BarH, 0);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
         BarShape();
 
-        // The slide and the fade are switched on only after the first state is set, so nothing moves at startup.
-        caps.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(TopAnim) };
-        caps.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(TopAnim) };
+        // The cut is made when host is part of the live tree: its visual does not exist before that.
+        host.Loaded += (s, e) => TopClipInit();
 
         var t = DispatcherQueue.CreateTimer();
         t.Interval = TimeSpan.FromMilliseconds(TopTick);
@@ -109,6 +118,59 @@ public sealed partial class Win
 
         Log.Write("bar", "top: on; " + TopInfo());
         Log.Write("bar", "top: geometry " + TopGeometry());
+    }
+
+    /// <summary>Makes the cut in the page (an inset clip on host, still zero) and the curve it moves along.</summary>
+    private void TopClipInit()
+    {
+        if (_closed || !_topOn || _topClip is not null)
+            return;
+
+        try
+        {
+            var visual = ElementCompositionPreview.GetElementVisual(host);
+            var c = visual.Compositor;
+
+            _topClip = c.CreateInsetClip();
+            _topEase = c.CreateCubicBezierEasingFunction(new Vector2(0.42f, 0f), new Vector2(0.58f, 1f));
+            visual.Clip = _topClip;
+
+            Log.Write("bar", "top: the page's cut is ready");
+        }
+        catch (Exception ex)
+        {
+            TopGiveUp(ex, "the page could not be cut");
+        }
+    }
+
+    /// <summary>
+    /// Goes back to the title bar as it was: buttons always shown, a 32px row. Used when something the
+    /// hidden bar needs does not work, so that the window is never left without its buttons.
+    /// </summary>
+    private void TopGiveUp(Exception? ex, string why)
+    {
+        if (ex is not null)
+            Log.Error("bar", ex, "top: " + why + "; the title bar stays as it was");
+        else
+            Log.Write("bar", "top: " + why + "; the title bar stays as it was");
+
+        _topOn = false;
+        _topTimer?.Stop();
+
+        try
+        {
+            // The page's top must not stay cut away.
+            if (_topClip is not null)
+                _topClip.TopInset = 0;
+
+            AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
+            toprow.Height = new GridLength(TopLegacy);
+            BarShape();
+        }
+        catch (Exception)
+        {
+            // Nothing more can be done for the buttons.
+        }
     }
 
     /// <summary>Stops the timer. Called when the window closes (see _closed).</summary>
@@ -148,12 +210,10 @@ public sealed partial class Win
         {
             TopShow(false);
             toprow.Height = new GridLength(0);
-            caps.Visibility = Visibility.Collapsed;
         }
         else
         {
             toprow.Height = new GridLength(TopRest);
-            caps.Visibility = Visibility.Visible;
 
             // Leaving full screen may bring the system's own title bar back.
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
@@ -165,8 +225,7 @@ public sealed partial class Win
     /// <summary>
     /// The drag area is the element "bar" (SetTitleBar in BarInit); what it covers follows what is on
     /// screen. The sidebar's navigation row, while the sidebar is docked: the buttons in it are carved out
-    /// in Holes (win.bar.cs). The whole top, while the bar is shown. Otherwise the resting strip. Also puts
-    /// the backing of the bar beside a docked sidebar and not under it.
+    /// in Holes (win.bar.cs). The whole top, while the bar is shown. Otherwise the resting strip.
     /// </summary>
     private void BarShape()
     {
@@ -174,7 +233,6 @@ public sealed partial class Win
             return;
 
         var docked = _dock && SideShown();
-        caps.Margin = new Thickness(docked ? SideW : 0, 0, 0, 0);
 
         if (!_topOn)
         {
@@ -187,7 +245,7 @@ public sealed partial class Win
         {
             bar.HorizontalAlignment = HorizontalAlignment.Stretch;
             bar.Width = double.NaN;
-            bar.Height = caps.Height;
+            bar.Height = _topH;
         }
         else if (docked)
         {
@@ -246,7 +304,7 @@ public sealed partial class Win
             double band;
             if (_topShown)
             {
-                band = Math.Max(caps.Height, AppWindow.TitleBar.Height / k);
+                band = Math.Max(_topH, AppWindow.TitleBar.Height / k);
 
                 var onBtn = over && x >= w - TopZone && y <= band;
                 var inFly = over && _topOnBtn && x >= w - TopFly && y <= band + TopFlyH;
@@ -280,26 +338,23 @@ public sealed partial class Win
         catch (Exception ex)
         {
             // A timer tick that throws would end the app. Better a window without the hidden bar.
-            Log.Error("bar", ex, "top: looking at the pointer failed, the bar is put away and left alone");
-            _topOn = false;
-            _topTimer?.Stop();
-
-            try
-            {
-                AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
-            }
-            catch (Exception)
-            {
-                // Nothing more can be done for the buttons.
-            }
+            TopGiveUp(ex, "looking at the pointer failed");
         }
     }
 
-    /// <summary>Shows or hides the bar: the system's buttons at once, the backing sliding and fading in step.</summary>
+    /// <summary>Shows or hides the bar: the system's buttons at once, the page's top going or coming back in 150 ms.</summary>
     private void TopShow(bool on)
     {
         if (_closed || !_topOn || _topShown == on)
             return;
+
+        // Without the cut there would be buttons over the page and nothing behind them.
+        if (_topClip is null)
+        {
+            if (on)
+                Log.Write("bar", "top: the page's cut is not ready, the bar is not shown");
+            return;
+        }
 
         AppWindow.TitleBar.PreferredHeightOption = on ? TitleBarHeightOption.Standard : TitleBarHeightOption.Collapsed;
 
@@ -309,11 +364,7 @@ public sealed partial class Win
         _topDwell = 0;
         _topCoolLeft = TopCool;
 
-        if (on)
-            caps.Background = TopBrush();
-
-        caps.Opacity = on ? 1 : 0;
-        caps.Translation = new Vector3(0, on ? 0 : (float)-caps.Height, 0);
+        TopSlide(on);
         BarShape();
 
         Log.Write("bar", $"top: {(on ? "show" : "hide")}; " + TopInfo());
@@ -328,11 +379,12 @@ public sealed partial class Win
             if (_topShown)
             {
                 var h = AppWindow.TitleBar.Height / (root.XamlRoot?.RasterizationScale ?? 1);
-                if (h > 0 && Math.Abs(h - caps.Height) > 0.5)
+                if (h > 0 && Math.Abs(h - _topH) > 0.5)
                 {
-                    Log.Write("bar", $"top: the system's bar is {h:0.#} DIPs high, not {caps.Height:0.#}");
-                    caps.Height = h;
+                    Log.Write("bar", $"top: the system's bar is {h:0.#} DIPs high, not {_topH:0.#}");
+                    _topH = h;
                     BarShape();
+                    TopSlide(true);
                 }
             }
 
@@ -341,27 +393,27 @@ public sealed partial class Win
     }
 
     /// <summary>
-    /// The window's own colours, solid, as they are where the bar lies: the bar covers the page, so it
-    /// cannot be see-through. The same method as the floating sidebar's (PeekBrush).
+    /// Moves the cut in the page: down to the bar's bottom edge (the page starts TopRest below the top of
+    /// the window, so that much of the bar is already clear of it) or back to nothing.
     /// </summary>
-    private Brush TopBrush()
+    private void TopSlide(bool on)
     {
-        if (root.Background is not LinearGradientBrush g || root.ActualWidth <= 0 || root.ActualHeight <= 0)
-            return _solid;
+        if (_topClip is null || _topEase is null)
+            return;
 
-        var solid = App.Look.OpaqueStops();
-        _topBrush.GradientStops.Clear();
-        for (var i = 0; i < g.GradientStops.Count && i < solid.Length; i++)
-            _topBrush.GradientStops.Add(new GradientStop { Color = solid[i], Offset = g.GradientStops[i].Offset });
+        try
+        {
+            var to = on ? (float)Math.Max(0, _topH - TopRest) : 0f;
 
-        // The bar's top-left corner is at its margin, in the window.
-        var x = caps.Margin.Left;
-        var w = root.ActualWidth;
-        var h = root.ActualHeight;
-        _topBrush.StartPoint = new Windows.Foundation.Point(g.StartPoint.X * w - x, g.StartPoint.Y * h);
-        _topBrush.EndPoint = new Windows.Foundation.Point(g.EndPoint.X * w - x, g.EndPoint.Y * h);
-
-        return _topBrush;
+            var a = _topClip.Compositor.CreateScalarKeyFrameAnimation();
+            a.Duration = TimeSpan.FromMilliseconds(TopAnim);
+            a.InsertKeyFrame(1f, to, _topEase);
+            _topClip.StartAnimation("TopInset", a);
+        }
+        catch (Exception ex)
+        {
+            TopGiveUp(ex, "moving the page's cut failed");
+        }
     }
 
     /// <summary>The numbers worth looking at in the log, on one line.</summary>

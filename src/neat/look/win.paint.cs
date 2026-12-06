@@ -43,7 +43,7 @@ public sealed partial class Win
         var t = App.Look.Cur;
 
         root.RequestedTheme = t.Dark ? ElementTheme.Dark : ElementTheme.Light;
-        frame.Background = t.Dark ? _frameDark : _frameLight;
+        host.Background = t.Dark ? _frameDark : _frameLight;   // the page's fill is host's, see win.xaml
 
         // The window brush is shared, so changing its stops repaints everything that uses it.
         if (root.Background is LinearGradientBrush g && g.GradientStops.Count == 3)
