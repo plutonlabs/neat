@@ -118,10 +118,12 @@ public sealed partial class Win
         // Whether this page has saved logins decides if the key button shows (win.fill.cs).
         _ = Guard(UpdateKey, "updating the key button");
 
-        // An empty tab shows a dimmed hint instead of a name: the pill is where you start typing.
+        // An empty tab shows a magnifier and a dimmed hint instead of a name: the pill is where you
+        // start typing. A page shows its domain, left-aligned.
         var empty = string.IsNullOrEmpty(tab.Src);
         dom.Text = empty ? "Search..." : Dom(tab.Src);
         dom.Opacity = empty ? 0.6 : 1;
+        domic.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         ToolTipService.SetToolTip(domb, empty ? "Search or enter address (Ctrl+L)" : tab.Src);
 
         // Only a web address can be copied from the button (as in Zen); Ctrl+Shift+C copies any.
@@ -129,6 +131,34 @@ public sealed partial class Win
 
         // The Blocker panel and its chip are about the page shown now.
         BlkRefresh();
+
+        NavState();
+    }
+
+    /// <summary>
+    /// Dims back and forward while there is nowhere to go, as Zen does. Asked again when the history
+    /// changes (HistoryChanged, win.xaml.cs) and whenever the selected tab shows (ShowDom).
+    /// </summary>
+    private void NavState()
+    {
+        var canBack = false;
+        var canForward = false;
+
+        try
+        {
+            if (_cur?.View.CoreWebView2 is { } core)
+            {
+                canBack = core.CanGoBack;
+                canForward = core.CanGoForward;
+            }
+        }
+        catch (Exception)
+        {
+            // A web view that is going away: both stay dimmed.
+        }
+
+        back.IsEnabled = canBack;
+        fwd.IsEnabled = canForward;
     }
 
     /// <summary>"https://www.example.com/a/b" becomes "example.com"; anything else is shown as it is.</summary>

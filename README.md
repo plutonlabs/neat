@@ -42,7 +42,7 @@ src/neat/
   win.xaml(.cs)     main window: tabs, navigation, bookmarks
   win.side.cs       sidebar states (docked, hidden, peeking) and tab row look
   win.bar.cs        title bar strip: click-through regions for the sidebar's buttons, the domain in the address pill, copy link
-  win.pill.cs       the address pill at the top of the sidebar: its small buttons show while the pointer is on the sidebar
+  win.pill.cs       the address pill at the top of the sidebar: its small buttons show (and take room) while the pointer is on the sidebar
   win.top.cs        the top of the window: an 8px resting strip, and the bar with the window buttons that appears, as the window's own colour, when the pointer rests on the top edge
   win.keys.cs       shortcut table and the script that reports keys pressed inside pages
   win.cmd.cs        command bar: the box and its list of suggestions, arrow keys

@@ -246,57 +246,64 @@
                     IsHitTestVisible="False"
                     Visibility="Collapsed"/>
 
-                <!-- Navigation row: logo, sidebar toggle, back, forward, reload. 30px high, so it fits the
-                     title bar strip exactly; the buttons are 28px, centred, as they were in the title bar. -->
-                <StackPanel
+                <!-- Navigation row, as in Zen: on the left the NEAT logo and the sidebar toggle, on the right back,
+                     forward and reload, and the empty space between them. 30px high, so it fits the drag area
+                     exactly; the buttons are 28px high and 30px wide, centred. The right-hand ones end at the
+                     same edge as the pill below. Back and forward are dimmed while there is nowhere to go
+                     (NavState in win.bar.cs). -->
+                <Grid
                     x:Name="nav"
                     Grid.Row="0"
-                    Height="30"
-                    Orientation="Horizontal"
-                    Spacing="2">
+                    Height="30">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-                    <!-- Stand-in logo until NEAT has one. Its menu comes later. -->
-                    <Border
-                        Width="22"
-                        Height="22"
-                        Margin="0,0,6,0"
-                        CornerRadius="6"
-                        Background="#33FFFFFF">
-                        <TextBlock
-                            Text="N"
-                            FontSize="12"
-                            FontWeight="Bold"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"/>
-                    </Border>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2">
+                        <!-- The NEAT logo, drawn from its SVG path (viewBox 0 0 1024 1024) in the text colour. Its menu comes later. -->
+                        <Path
+                            Width="18"
+                            Height="18"
+                            Margin="6,0,10,0"
+                            VerticalAlignment="Center"
+                            Stretch="Uniform"
+                            Fill="{ThemeResource TextFillColorPrimaryBrush}"
+                            Data="M 0 512 A 512 512 0 1 1 512 1024 V 738 H 286 V 512 Z"/>
 
-                    <!-- Sidebar toggle: DockLeft (E90C) from Segoe Fluent Icons, a rounded panel with a bar down its left side. -->
-                    <Button
-                        x:Name="tog"
-                        Click="tog_Click"
-                        Height="28"
-                        Padding="8,0"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        ToolTipService.ToolTip="Toggle sidebar (Ctrl+S)">
-                        <FontIcon Glyph="&#xE90C;" FontSize="14"/>
-                    </Button>
+                        <!-- Sidebar toggle: DockLeft (E90C) from Segoe Fluent Icons, a rounded panel with a bar down its left side. -->
+                        <Button
+                            x:Name="tog"
+                            Click="tog_Click"
+                            Width="30"
+                            Height="28"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ToolTipService.ToolTip="Toggle sidebar (Ctrl+S)">
+                            <FontIcon Glyph="&#xE90C;" FontSize="16"/>
+                        </Button>
+                    </StackPanel>
 
-                    <Button x:Name="back" Click="back_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
-                        <FontIcon Glyph="&#xE72B;" FontSize="14"/>
-                    </Button>
-                    <Button x:Name="fwd" Click="fwd_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
-                        <FontIcon Glyph="&#xE72A;" FontSize="14"/>
-                    </Button>
-                    <Button x:Name="reload" Click="reload_Click" Height="28" Padding="8,0" Background="Transparent" BorderThickness="0">
-                        <FontIcon Glyph="&#xE72C;" FontSize="14"/>
-                    </Button>
-                </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                        <Button x:Name="back" Click="back_Click" IsEnabled="False" Width="30" Height="28" Padding="0" Background="Transparent" BorderThickness="0">
+                            <FontIcon Glyph="&#xE72B;" FontSize="16"/>
+                        </Button>
+                        <Button x:Name="fwd" Click="fwd_Click" IsEnabled="False" Width="30" Height="28" Padding="0" Background="Transparent" BorderThickness="0">
+                            <FontIcon Glyph="&#xE72A;" FontSize="16"/>
+                        </Button>
+                        <Button x:Name="reload" Click="reload_Click" Width="30" Height="28" Padding="0" Background="Transparent" BorderThickness="0">
+                            <FontIcon Glyph="&#xE72C;" FontSize="16"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
 
-                <!-- Address pill: the site's domain, and on the right the Blocker badge. Copy link, the saved
-                     login key and the bookmark star only show while the pointer is on the sidebar and fade in
-                     (win.pill.cs, PillIcons); until then they do not take clicks or the keyboard focus. Their
-                     columns stay reserved so nothing moves when they appear. -->
+                <!-- Address pill, as in Zen: the site's domain, left-aligned (a magnifier before the hint while
+                     the tab is empty), and on the right the Blocker badge, which is always there. Copy link, the
+                     saved login key and the bookmark star are in pillhot: they only take room and show while the
+                     pointer is on the sidebar and fade in (win.pill.cs, PillIcons), and are collapsed otherwise,
+                     so the domain has the room the rest of the time and gets shorter when they appear. -->
                 <Border
                     x:Name="pill"
                     Grid.Row="1"
@@ -309,8 +316,6 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
                         <!-- The domain is a button: it opens the command bar to edit this tab's address. -->
@@ -319,82 +324,95 @@
                             Grid.Column="0"
                             Click="domb_Click"
                             HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center"
+                            HorizontalContentAlignment="Left"
                             Height="30"
-                            Padding="6,0"
+                            Padding="8,0"
                             CornerRadius="10"
                             Background="Transparent"
                             BorderThickness="0"
                             ToolTipService.ToolTip="Search or enter address (Ctrl+L)">
-                            <TextBlock
-                                x:Name="dom"
-                                Text="Search..."
-                                Opacity="0.6"
-                                FontSize="12"
-                                FontWeight="Medium"
-                                TextTrimming="CharacterEllipsis"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <!-- Only while the tab is empty (ShowDom in win.bar.cs). -->
+                                <FontIcon
+                                    x:Name="domic"
+                                    Glyph="&#xE721;"
+                                    FontSize="13"
+                                    Opacity="0.6"
+                                    Margin="0,0,8,0"
+                                    VerticalAlignment="Center"/>
+                                <TextBlock
+                                    x:Name="dom"
+                                    Grid.Column="1"
+                                    Text="Search..."
+                                    Opacity="0.6"
+                                    FontSize="12"
+                                    FontWeight="Medium"
+                                    VerticalAlignment="Center"
+                                    TextTrimming="CharacterEllipsis"/>
+                            </Grid>
                         </Button>
 
-                        <Button
-                            x:Name="copy"
+                        <StackPanel
+                            x:Name="pillhot"
                             Grid.Column="1"
-                            Click="copy_Click"
-                            Opacity="0"
-                            IsHitTestVisible="False"
-                            IsTabStop="False"
-                            Width="28"
-                            Height="30"
-                            Padding="0"
-                            CornerRadius="10"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            ToolTipService.ToolTip="Copy Link (Ctrl+Shift+C)">
-                            <FontIcon x:Name="copyic" Glyph="&#xE71B;" FontSize="12"/>
-                        </Button>
-
-                        <!-- Shows only on a page that has a saved login (win.fill.cs). Nothing is ever filled
-                             until this is pressed and a login picked. -->
-                        <Button
-                            x:Name="keybtn"
-                            Grid.Column="2"
-                            Click="keybtn_Click"
+                            Orientation="Horizontal"
+                            Spacing="2"
                             Visibility="Collapsed"
                             Opacity="0"
-                            IsHitTestVisible="False"
-                            IsTabStop="False"
-                            Width="28"
-                            Height="30"
-                            Padding="0"
-                            CornerRadius="10"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            ToolTipService.ToolTip="Fill a saved login">
-                            <FontIcon Glyph="&#xE8D7;" FontSize="12"/>
-                        </Button>
+                            IsHitTestVisible="False">
+                            <Button
+                                x:Name="copy"
+                                Click="copy_Click"
+                                Width="28"
+                                Height="30"
+                                Padding="0"
+                                CornerRadius="10"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                ToolTipService.ToolTip="Copy Link (Ctrl+Shift+C)">
+                                <FontIcon x:Name="copyic" Glyph="&#xE71B;" FontSize="12"/>
+                            </Button>
 
-                        <Button
-                            x:Name="star"
-                            Grid.Column="3"
-                            Click="star_Click"
-                            Opacity="0"
-                            IsHitTestVisible="False"
-                            IsTabStop="False"
-                            Width="28"
-                            Height="30"
-                            Padding="0"
-                            CornerRadius="10"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            ToolTipService.ToolTip="Bookmark this page">
-                            <FontIcon x:Name="staric" Glyph="&#xE734;" FontSize="12"/>
-                        </Button>
+                            <!-- Shows only on a page that has a saved login (win.fill.cs). Nothing is ever filled
+                                 until this is pressed and a login picked. -->
+                            <Button
+                                x:Name="keybtn"
+                                Click="keybtn_Click"
+                                Visibility="Collapsed"
+                                Width="28"
+                                Height="30"
+                                Padding="0"
+                                CornerRadius="10"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                ToolTipService.ToolTip="Fill a saved login">
+                                <FontIcon Glyph="&#xE8D7;" FontSize="12"/>
+                            </Button>
+
+                            <Button
+                                x:Name="star"
+                                Click="star_Click"
+                                Width="28"
+                                Height="30"
+                                Padding="0"
+                                CornerRadius="10"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                ToolTipService.ToolTip="Bookmark this page">
+                                <FontIcon x:Name="staric" Glyph="&#xE734;" FontSize="12"/>
+                            </Button>
+                        </StackPanel>
 
                         <!-- NEAT Blocker: the total of requests stopped since NEAT started, short (a shield and
                              the number). Always shown. Opens the Blocker panel (blkpanel above, win.blk.cs).
                              Dimmed while the blocker is off for the page. -->
                         <Button
                             x:Name="blk"
-                            Grid.Column="4"
+                            Grid.Column="2"
                             Click="blk_Click"
                             Height="30"
                             Padding="8,0"

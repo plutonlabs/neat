@@ -226,6 +226,13 @@ public sealed partial class Win : Window
             }
         };
 
+        // Whether back and forward lead anywhere changes with the history.
+        core.HistoryChanged += (s, e) =>
+        {
+            if (tab == _cur)
+                NavState();
+        };
+
         // Every page that finishes loading is recorded in history.
         core.NavigationCompleted += async (s, e) =>
         {
