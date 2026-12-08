@@ -20,14 +20,14 @@ namespace neat;
 /// </summary>
 public sealed partial class Win
 {
-    private const double SideW = 260;   // column reserved while docked (panel + margins)
+    private const double SideW = 198;   // column reserved while docked (panel + the two 6px margins)
 
     // Zen's top row, from the measurements read from its CSS (zen-sidebar-measurements): 36px high, with
     // 2.5px above it (docked: no padding at the top and a 2.5px margin on the row). The sidebar's own
     // border is 1px, so this much padding puts the row's top 2.5px below the top of the window, as in Zen,
     // and the 28px buttons in it (4px above and below) have their middle at 20.5.
     private const double NavTop = 1.5;
-    private const double PanelW = 248;   // panel width, docked or floating (SideW minus the 6px margins)
+    private const double PanelW = 186;   // panel width, docked or floating: Zen's default sidebar width (SideW minus the two 6px margins)
     private const double Bite = 4;      // how far the floating panel bites into the 6px window border (top, left, bottom)
     private const int Wait = 350;       // ms the pointer may be away before a peek closes
     private const int Slide = 200;      // ms the panel takes to slide in from / out to the left edge
