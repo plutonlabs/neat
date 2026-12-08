@@ -41,14 +41,12 @@ public sealed partial class Win
     // The old title bar row, kept where the title bar cannot be customised.
     private const double TopLegacy = 32;
 
-    // Height of the bar when it is shown, in DIPs: the page is cut away down to here. The system's buttons
-    // (32 DIPs high) are at the top of it, and the sidebar's navigation row is centred in it (NavTop in
-    // win.side.cs puts its middle at BarH / 2), so the row sits a few pixels below the middle of the buttons,
-    // as it does in Zen. A taller bar from the system (Tall is 48) wins.
-    private const double BarH = 40;
+    // Height of the bar before the system says what it is (Standard is 32 DIPs); then the system's number is used.
+    private const double BarH = 32;
 
-    // The part of the drag area over a docked sidebar: its navigation row (30px) and the room around it.
-    private const double TopNav = 36;
+    // The part of the drag area over a docked sidebar: its navigation row (36px, from NavTop in win.side.cs)
+    // and the room around it. The row reaches lower than the bar, but it is in another column.
+    private const double TopNav = 40;
 
     // The bar's height now, in DIPs. The page is cut from the top of the window down to here.
     private double _topH = BarH;
@@ -413,9 +411,9 @@ public sealed partial class Win
             if (on && _topShown)
             {
                 var h = AppWindow.TitleBar.Height / (root.XamlRoot?.RasterizationScale ?? 1);
-                if (h > _topH + 0.5)
+                if (h > 0 && Math.Abs(h - _topH) > 0.5)
                 {
-                    Log.Write("bar", $"top: the system's bar is {h:0.#} DIPs high, taller than {_topH:0.#}");
+                    Log.Write("bar", $"top: the system's bar is {h:0.#} DIPs high, not {_topH:0.#}");
                     _topH = h;
                     BarShape();
                     TopSlide(true);

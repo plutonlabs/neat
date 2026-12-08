@@ -127,7 +127,7 @@ public sealed partial class Win
         ToolTipService.SetToolTip(domb, empty ? "Search or enter address (Ctrl+L)" : tab.Src);
 
         // Only a web address can be copied from the button (as in Zen); Ctrl+Shift+C copies any.
-        copy.IsEnabled = AdUrl.IsWeb(tab.Src);
+        Reach(copy, AdUrl.IsWeb(tab.Src));
 
         // The Blocker panel and its chip are about the page shown now.
         BlkRefresh();
@@ -157,8 +157,21 @@ public sealed partial class Win
             // A web view that is going away: both stay dimmed.
         }
 
-        back.IsEnabled = canBack;
-        fwd.IsEnabled = canForward;
+        Reach(back, canBack);
+        Reach(fwd, canForward);
+    }
+
+    /// <summary>
+    /// Makes a button usable, or dimmed and out of reach (it takes no pointer and no keyboard focus).
+    /// Not IsEnabled = false: the disabled state of the default Button style draws a box behind the
+    /// icon, over any background set on the button, and nothing on the button can turn that off. This
+    /// leaves the button flat as Zen's are, and gives no hover while there is nowhere to go.
+    /// </summary>
+    private static void Reach(Button b, bool on)
+    {
+        b.Opacity = on ? 1 : 0.4;
+        b.IsHitTestVisible = on;
+        b.IsTabStop = on;
     }
 
     /// <summary>"https://www.example.com/a/b" becomes "example.com"; anything else is shown as it is.</summary>

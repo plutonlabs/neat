@@ -31,7 +31,7 @@
         <!-- ================= Drag area (always there) =================
              Nothing to see: only the area of the window that drags it, handed to the system with
              SetTitleBar. The logo, the navigation and the address pill live at the top of the sidebar
-             (below), in a 30px band. What this element covers follows what is on screen, and is set
+             (below), in a 36px row. What this element covers follows what is on screen, and is set
              in code (BarShape in win.top.cs): that band while the sidebar is docked, the whole top
              while the bar is shown, otherwise the resting strip. The sidebar's buttons that lie
              over it are carved out as click-through regions in win.bar.cs. -->
@@ -199,7 +199,7 @@
         <!-- Sidebar: one element, three states (see win.side.cs): docked beside the page, hidden, or
              floating over the page while the pointer is at the left edge. It is a layer of the
              window itself, over both rows, so it reaches the top edge; column 0 of the body only
-             reserves its space while docked. Its first row is the navigation row, in the same 30px
+             reserves its space while docked. Its first row is the navigation row, 36px high, in the same
              band as the title bar strip: the empty part of it drags the window and its buttons are
              carved out as click-through regions in win.bar.cs. Then come the address pill and the
              tabs. Docked, it has no panel of its own: the window gradient runs straight through it.
@@ -247,14 +247,19 @@
                     Visibility="Collapsed"/>
 
                 <!-- Navigation row, as in Zen: on the left the NEAT logo and the sidebar toggle, on the right back,
-                     forward and reload, and the empty space between them. 30px high, so it fits the drag area
-                     exactly; the buttons are 28px high and 30px wide, centred. The right-hand ones end at the
-                     same edge as the pill below. Back and forward are dimmed while there is nowhere to go
-                     (NavState in win.bar.cs). -->
+                     forward and reload, and the empty space between them. The numbers are Zen's top row
+                     (zen-sidebar-measurements): 36px high, buttons 28 x 28 with a radius of 8 and a 16px icon,
+                     2px apart (a pitch of 30), centred in the row. The bottom margin takes back 5px of the gap
+                     the grid leaves, so the pill below starts about 41px from the top, as Zen's does. The
+                     right-hand buttons end at the same edge as the pill. Back and forward are dimmed while
+                     there is nowhere to go (NavState in win.bar.cs): not with IsEnabled = false, because the
+                     disabled state of the default Button style paints a box of its own that nothing set on the
+                     button could remove. They are made see-through and out of reach instead. -->
                 <Grid
                     x:Name="nav"
                     Grid.Row="0"
-                    Height="30">
+                    Height="36"
+                    Margin="0,0,0,-5">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -262,11 +267,14 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2">
-                        <!-- The NEAT logo, drawn from its SVG path (viewBox 0 0 1024 1024) in the text colour. Its menu comes later. -->
+                        <!-- The NEAT logo, drawn from its SVG path (viewBox 0 0 1024 1024) in the text colour. Its menu comes later.
+                             16px like the icons beside it, in a 28px slot like a button, and 1px low: the shape is a disc
+                             with a bite out of its lower left, so its mass is above the middle of its box and it would
+                             look high when centred by it. -->
                         <Path
-                            Width="18"
-                            Height="18"
-                            Margin="6,0,10,0"
+                            Width="16"
+                            Height="16"
+                            Margin="6,2,6,0"
                             VerticalAlignment="Center"
                             Stretch="Uniform"
                             Fill="{ThemeResource TextFillColorPrimaryBrush}"
@@ -276,9 +284,10 @@
                         <Button
                             x:Name="tog"
                             Click="tog_Click"
-                            Width="30"
+                            Width="28"
                             Height="28"
                             Padding="0"
+                            CornerRadius="8"
                             Background="Transparent"
                             BorderThickness="0"
                             ToolTipService.ToolTip="Toggle sidebar (Ctrl+S)">
@@ -286,14 +295,14 @@
                         </Button>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                        <Button x:Name="back" Click="back_Click" IsEnabled="False" Width="30" Height="28" Padding="0" Background="Transparent" BorderThickness="0">
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                        <Button x:Name="back" Click="back_Click" Opacity="0.4" IsHitTestVisible="False" IsTabStop="False" Width="28" Height="28" Padding="0" CornerRadius="8" Background="Transparent" BorderThickness="0">
                             <FontIcon Glyph="&#xE72B;" FontSize="16"/>
                         </Button>
-                        <Button x:Name="fwd" Click="fwd_Click" IsEnabled="False" Width="30" Height="28" Padding="0" Background="Transparent" BorderThickness="0">
+                        <Button x:Name="fwd" Click="fwd_Click" Opacity="0.4" IsHitTestVisible="False" IsTabStop="False" Width="28" Height="28" Padding="0" CornerRadius="8" Background="Transparent" BorderThickness="0">
                             <FontIcon Glyph="&#xE72A;" FontSize="16"/>
                         </Button>
-                        <Button x:Name="reload" Click="reload_Click" Width="30" Height="28" Padding="0" Background="Transparent" BorderThickness="0">
+                        <Button x:Name="reload" Click="reload_Click" Width="28" Height="28" Padding="0" CornerRadius="8" Background="Transparent" BorderThickness="0">
                             <FontIcon Glyph="&#xE72C;" FontSize="16"/>
                         </Button>
                     </StackPanel>
