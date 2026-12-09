@@ -210,14 +210,14 @@
             Width="186"
             HorizontalAlignment="Left"
             Margin="{StaticResource pad}"
-            Padding="10"
+            Padding="5"
             CornerRadius="{StaticResource r_side}"
             BorderBrush="Transparent"
             BorderThickness="1"
             Background="Transparent"
             PointerEntered="side_In"
             PointerExited="side_Out">
-            <Grid RowSpacing="8">
+            <Grid RowSpacing="4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -249,8 +249,8 @@
                 <!-- Navigation row, as in Zen: on the left the NEAT logo and the sidebar toggle, on the right back,
                      forward and reload, and the empty space between them. The numbers are Zen's top row
                      (zen-sidebar-measurements): 36px high, buttons 28 x 28 with a radius of 8 and a 16px icon,
-                     2px apart (a pitch of 30), centred in the row. The bottom margin takes back 5px of the gap
-                     the grid leaves, so the pill below starts about 41px from the top, as Zen's does. The
+                     2px apart (a pitch of 30), centred in the row. The bottom margin takes back 1px of the 4px
+                     gap the grid leaves (RowSpacing), so the pill below starts about 41px from the top, as Zen's does. The
                      right-hand buttons end at the same edge as the pill. Back and forward are dimmed while
                      there is nowhere to go (NavState in win.bar.cs): not with IsEnabled = false, because the
                      disabled state of the default Button style paints a box of its own that nothing set on the
@@ -259,7 +259,7 @@
                     x:Name="nav"
                     Grid.Row="0"
                     Height="36"
-                    Margin="0,0,0,-5">
+                    Margin="0,0,0,-1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -480,7 +480,7 @@
                     <DataTemplate x:DataType="n:Tab">
                         <Grid
                             Height="36"
-                            ColumnSpacing="10"
+                            ColumnSpacing="8"
                             Background="Transparent"
                             PointerEntered="row_In"
                             PointerExited="row_Out">

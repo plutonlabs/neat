@@ -149,9 +149,10 @@ public sealed partial class Win
             // top of the window and its navigation row (36px, Zen's top row) is NavTop below the border,
             // so that it sits where Zen's does. The row lies in the drag area (TopNav in win.top.cs): the
             // empty part of it drags the window, and its buttons are carved out in Holes (win.bar.cs).
+            // The content is 5px from the panel's edge on the other sides, as in Zen (its toolbox padding).
             side.Width = PanelW;
             side.Margin = new Thickness(6, 0, 6, 6);
-            side.Padding = new Thickness(10, NavTop, 10, 10);
+            side.Padding = new Thickness(5, NavTop, 5, 5);
             side.CornerRadius = new CornerRadius(_rs);
             side.Background = _clear;
             side.BorderBrush = _clear;
@@ -167,12 +168,12 @@ public sealed partial class Win
             //
             // The panel grows by exactly what it bites (to the left, up and down), and the
             // padding grows with it, so the right edge and the content stay where they are
-            // when docked: 6 + 10 from the left and from the bottom. From the top the
-            // navigation row is 6 + 10 down as well: it has a panel edge above it now, so
+            // when docked: 6 + 5 from the left and from the bottom. From the top the
+            // navigation row is 6 + 5 down as well: it has a panel edge above it now, so
             // it is not flush with the window the way the docked one is.
             side.Width = PanelW + Bite;
             side.Margin = new Thickness(6 - Bite, 6 - Bite, 0, 6 - Bite);
-            side.Padding = new Thickness(10 + Bite, 10 + Bite, 10, 10 + Bite);
+            side.Padding = new Thickness(5 + Bite, 5 + Bite, 5, 5 + Bite);
             side.CornerRadius = new CornerRadius(_rs);
             SidePaint();
             side.BorderBrush = _edge;
@@ -295,14 +296,18 @@ public sealed partial class Win
 
     // ---- tab rows ----
 
-    /// <summary>Gives every tab row the same soft, rounded look.</summary>
+    /// <summary>
+    /// Gives every tab row the same soft, rounded look. The 2px on the sides put a tab's highlight just
+    /// inside the edges of the pill above it, as in Zen (7px from the panel's edge: 5 of padding and 2 of
+    /// margin).
+    /// </summary>
     private void OnRow(ListViewBase sender, ContainerContentChangingEventArgs e)
     {
         if (e.ItemContainer is not ListViewItem row)
             return;
 
         row.CornerRadius = new CornerRadius(8);
-        row.Margin = new Thickness(0, 1, 0, 1);
+        row.Margin = new Thickness(2, 1, 2, 1);
         row.Padding = new Thickness(8, 0, 4, 0);
         row.MinHeight = 0;
     }
